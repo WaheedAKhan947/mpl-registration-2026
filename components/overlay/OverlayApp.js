@@ -82,6 +82,16 @@ export default function OverlayApp({ matchId, params, initial }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [demo, push]);
 
+  // The operator's "Logo & LIVE only": the badge and nothing else.
+  if (!demo && control?.screen === "bugOnly") {
+    return (
+      <OverlayCanvas params={params}>
+        {data ? <CornerBug match={data.match} params={params} /> : null}
+        {params.debug ? <FeedDebug demo={demo} status={status} params={params} hasData={Boolean(data)} /> : null}
+      </OverlayCanvas>
+    );
+  }
+
   return (
     <OverlayCanvas params={params}>
       {data ? (

@@ -26,19 +26,27 @@ function Badge({ team, size }) {
   );
 }
 
+// Keeps text readable when a screen has no panel behind it (`clear`).
+const TEXT_SHADOW = { textShadow: "0 3px 12px rgba(0,0,0,0.85), 0 0 3px rgba(0,0,0,0.9)" };
+
 // `fit`: only as tall as its content (capped at the full space).
-function Panel({ params, children, accent = "#f4b63d", fit = false }) {
+// `clear`: no panel behind the content, so the camera picture shows through.
+function Panel({ params, children, accent = "#f4b63d", fit = false, clear = false }) {
   const top = params.height * 0.05 + BUG_HEIGHT + 8;
   return (
     <div
-      className="ovl-screen-in absolute flex flex-col overflow-hidden rounded-[32px] text-white shadow-[0_30px_90px_rgba(0,0,0,0.6)]"
+      className={`ovl-screen-in absolute flex flex-col overflow-hidden rounded-[32px] text-white ${clear ? "" : "shadow-[0_30px_90px_rgba(0,0,0,0.6)]"}`}
       style={{
         left: params.width * 0.05,
         right: params.width * 0.05,
         top,
         ...(fit ? { maxHeight: params.height * 0.95 - top } : { bottom: params.height * 0.05 }),
-        background: "linear-gradient(160deg, rgba(11,28,61,0.96) 0%, rgba(6,15,34,0.97) 55%, rgba(6,48,28,0.96) 100%)",
-        border: `3px solid ${accent}`,
+        ...(clear
+          ? {}
+          : {
+              background: "linear-gradient(160deg, rgba(11,28,61,0.96) 0%, rgba(6,15,34,0.97) 55%, rgba(6,48,28,0.96) 100%)",
+              border: `3px solid ${accent}`,
+            }),
       }}
     >
       {children}
@@ -62,24 +70,35 @@ export function ComingUpScreen({ data, params }) {
   const a = teamStyle(match.teamA);
   const b = teamStyle(match.teamB);
   const when = [formatMatchDate(match.date, { withYear: true }), match.time, match.venue].filter(Boolean).join("  ·  ");
+  // No panel: the teams float over the camera picture; a soft shadow keeps
+  // the text readable on any background.
+  const shadow = TEXT_SHADOW;
   return (
-    <Panel params={params}>
-      <Heading sub={match.matchNumber ? `Match ${match.matchNumber}` : "Maneri Premier League"}>COMING UP</Heading>
+    <Panel params={params} clear>
+      <div style={shadow}>
+        <Heading sub={match.matchNumber ? `Match ${match.matchNumber}` : "Maneri Premier League"}>COMING UP</Heading>
+      </div>
       <div className="flex flex-1 items-center justify-center gap-24 px-12">
         {[a, "vs", b].map((team) =>
           team === "vs" ? (
-            <span key="vs" className="font-display text-[120px] leading-none text-[#f4b63d]">
+            <span key="vs" className="font-display text-[120px] leading-none text-[#f4b63d]" style={shadow}>
               VS
             </span>
           ) : (
             <div key={team.name} className="flex flex-col items-center gap-5">
               <Badge team={team} size={300} />
-              <span className="font-display text-[64px] leading-none tracking-[0.06em]">{team.label}</span>
+              <span className="font-display text-[64px] leading-none tracking-[0.06em]" style={shadow}>
+                {team.label}
+              </span>
             </div>
           )
         )}
       </div>
-      {when ? <div className="pb-10 text-center text-[32px] font-extrabold uppercase tracking-[0.12em] text-white/80">{when}</div> : null}
+      {when ? (
+        <div className="pb-10 text-center text-[32px] font-extrabold uppercase tracking-[0.12em] text-white" style={shadow}>
+          {when}
+        </div>
+      ) : null}
     </Panel>
   );
 }
@@ -90,11 +109,15 @@ export function TossScreen({ data, params }) {
   const { match } = data;
   const winner = teamStyle(match.toss?.winner || match.teamA);
   return (
-    <Panel params={params}>
-      <Heading sub={match.matchNumber ? `Match ${match.matchNumber}` : ""}>THE TOSS</Heading>
+    <Panel params={params} clear>
+      <div style={TEXT_SHADOW}>
+        <Heading sub={match.matchNumber ? `Match ${match.matchNumber}` : ""}>THE TOSS</Heading>
+      </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-8 px-12">
         <Badge team={winner} size={300} />
-        <div className="max-w-[1400px] text-center font-display text-[76px] uppercase leading-[1.05] tracking-[0.04em]">{tossText(match.toss)}</div>
+        <div className="max-w-[1400px] text-center font-display text-[76px] uppercase leading-[1.05] tracking-[0.04em]" style={TEXT_SHADOW}>
+          {tossText(match.toss)}
+        </div>
       </div>
     </Panel>
   );
@@ -105,8 +128,11 @@ export function LineupScreen({ side, params }) {
   const players = side.players || [];
   const cols = players.length > 12 ? 4 : 3;
   return (
-    <Panel params={params} accent={team.accent}>
-      <div className="flex items-center gap-6 px-12 py-6" style={{ background: `linear-gradient(90deg, ${team.color} 0%, rgba(6,15,34,0) 85%)` }}>
+    <Panel params={params} accent={team.accent} clear>
+      <div
+        className="flex items-center gap-6 rounded-[28px] px-12 py-6"
+        style={{ background: `linear-gradient(90deg, ${team.color}e6 0%, ${team.color}66 45%, rgba(6,15,34,0) 85%)`, ...TEXT_SHADOW }}
+      >
         <Badge team={team} size={110} />
         <div>
           <div className="font-display text-[64px] leading-none tracking-[0.06em]">{team.label}</div>
@@ -115,8 +141,8 @@ export function LineupScreen({ side, params }) {
       </div>
       <ol className="grid flex-1 content-center gap-x-8 gap-y-5 px-12 pb-8" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {players.map((p, i) => (
-          <li key={p.id} className="flex min-w-0 items-center gap-4 rounded-2xl bg-white/[0.06] px-4 py-3">
-            <span className="w-8 shrink-0 text-right font-display text-[28px] text-white/50">{i + 1}</span>
+          <li key={p.id} className="flex min-w-0 items-center gap-4 rounded-2xl bg-[#060f22]/55 px-4 py-3 ring-1 ring-white/10" style={TEXT_SHADOW}>
+            <span className="w-8 shrink-0 text-right font-display text-[28px] text-white/70">{i + 1}</span>
             <Photo batter={p} size={74} ring={p.captain ? "#f4b63d" : "rgba(255,255,255,0.25)"} />
             <div className="min-w-0 flex-1">
               <div className="truncate font-display text-[30px] leading-tight tracking-[0.03em]">
@@ -124,7 +150,7 @@ export function LineupScreen({ side, params }) {
                 {p.captain ? <span className="ml-2 text-[#f4b63d]">(C)</span> : null}
                 {p.viceCaptain ? <span className="ml-2 text-[#b8e54a]">(VC)</span> : null}
               </div>
-              {p.role ? <div className="truncate text-[20px] font-bold uppercase tracking-wider text-white/60">{p.role}</div> : null}
+              {p.role ? <div className="truncate text-[20px] font-bold uppercase tracking-wider text-white/75">{p.role}</div> : null}
             </div>
           </li>
         ))}

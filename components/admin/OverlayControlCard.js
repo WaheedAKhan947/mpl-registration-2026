@@ -25,6 +25,7 @@ const SCREENS = [
   { value: "break", label: "Target", hint: "Innings break" },
   { value: "result", label: "Result", hint: "Winner, top players" },
   { value: "pointsTable", label: "Points table", hint: "League standings" },
+  { value: "bugOnly", label: "Logo & LIVE only", hint: "Nothing else on screen" },
 ];
 
 const PANELS = [
