@@ -25,6 +25,8 @@ const SCREENS = [
   { value: "break", label: "Target", hint: "Innings break" },
   { value: "result", label: "Result", hint: "Winner, top players" },
   { value: "pointsTable", label: "Points table", hint: "League standings" },
+  { value: "battingLeaders", label: "Top batters", hint: "Most runs (orange cap)" },
+  { value: "bowlingLeaders", label: "Top bowlers", hint: "Most wickets (purple cap)" },
   { value: "bugOnly", label: "Logo & LIVE only", hint: "Nothing else on screen" },
 ];
 

@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import {
+import { battingSideSize,
   replayInnings,
   validateBall,
   resolveConfig,
@@ -380,6 +380,14 @@ describe("bowling restrictions", () => {
     inn.bowl("b3").dots(6);
     inn.bowl("b1");
     assert.match(inn.tryAdd({}), /maximum of 3 overs/);
+  });
+
+  test("at most 11 bat: a 12th man in the XI never bats", () => {
+    assert.equal(battingSideSize(12), 11);
+    assert.equal(battingSideSize(15), 11);
+    assert.equal(battingSideSize(11), 11);
+    assert.equal(battingSideSize(9), 9);
+    assert.equal(battingSideSize(0), 11);
   });
 
   test("extra-over bowlers default: 1 under 20 overs, 0 from 20; can be set", () => {

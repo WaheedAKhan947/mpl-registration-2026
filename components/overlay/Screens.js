@@ -465,6 +465,82 @@ export function PointsTableScreen({ data, params }) {
   );
 }
 
+// ---------------------------------------------------------------- leaderboards (operator)
+
+// Top 6 run scorers or wicket takers of the tournament (the website's Stats
+// leaderboards). The leader wears the orange / purple cap colour.
+export function LeadersScreen({ data, params }) {
+  const board = data.leaders;
+  if (!board?.rows?.length) return null;
+  const batting = board.kind === "batting";
+  const cap = batting ? "#f58a1f" : "#9b5de5";
+  const columns = batting
+    ? [
+        ["Inns", (d) => d.innings ?? "-"],
+        ["Avg", (d) => (d.average ?? "-")],
+        ["SR", (d) => (d.strikeRate ? Number(d.strikeRate).toFixed(1) : "-")],
+        ["HS", (d) => d.highest || "-"],
+      ]
+    : [
+        ["Overs", (d) => d.overs || "-"],
+        ["Econ", (d) => (d.economy ?? "-")],
+        ["Best", (d) => d.best || "-"],
+      ];
+  const grid = `70px minmax(0,1fr) repeat(${columns.length}, 120px) 150px`;
+  return (
+    <Panel params={params} accent={cap} fit>
+      <Heading sub={batting ? "Season 2026 · Orange cap race" : "Season 2026 · Purple cap race"}>
+        {batting ? "TOP RUN SCORERS" : "TOP WICKET TAKERS"}
+      </Heading>
+      <div className="flex min-h-0 flex-1 flex-col px-14 pb-7 pt-4">
+        <div className="grid items-center px-6 pb-3 text-[20px] font-black uppercase tracking-[0.14em] text-white/55" style={{ gridTemplateColumns: grid }}>
+          <span>#</span>
+          <span>Player</span>
+          {columns.map(([label]) => (
+            <span key={label} className="text-right">
+              {label}
+            </span>
+          ))}
+          <span className="text-right">{batting ? "Runs" : "Wkts"}</span>
+        </div>
+        <div className="grid gap-2.5">
+          {board.rows.map((row, i) => {
+            const team = teamStyle(row.team);
+            return (
+              <div
+                key={row.id}
+                className={`grid items-center rounded-2xl px-6 py-2 text-[26px] font-extrabold ${i === 0 ? "ring-2" : "bg-white/[0.06] ring-1 ring-white/10"}`}
+                style={{ gridTemplateColumns: grid, ...(i === 0 ? { background: `${cap}2e`, boxShadow: `inset 0 0 0 2px ${cap}` } : {}) }}
+              >
+                <span className="font-display text-[34px]" style={{ color: i === 0 ? cap : "#f4b63d" }}>
+                  {i + 1}
+                </span>
+                <span className="flex min-w-0 items-center gap-4">
+                  <Photo batter={row} size={64} ring={i === 0 ? cap : team.accent} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-display text-[32px] uppercase leading-none tracking-[0.03em]">{row.name}</span>
+                    <span className="mt-1 block truncate text-[18px] font-black uppercase tracking-[0.16em]" style={{ color: team.accent }}>
+                      {team.label}
+                    </span>
+                  </span>
+                </span>
+                {columns.map(([label, get]) => (
+                  <span key={label} className="text-right text-white/80">
+                    {get(row.detail)}
+                  </span>
+                ))}
+                <span className="text-right font-display text-[48px] leading-none" style={{ color: i === 0 ? cap : "#fff" }}>
+                  {row.value}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
 // Picks the component for a screen name (see lib/overlay/screens.js).
 export default function OverlayScreen({ screen, data, params }) {
   if (screen === "comingUp") return <ComingUpScreen data={data} params={params} />;
@@ -473,5 +549,6 @@ export default function OverlayScreen({ screen, data, params }) {
   if (screen === "result") return <ResultScreen data={data} params={params} />;
   if (screen === "scorecard") return <ScorecardScreen data={data} params={params} />;
   if (screen === "pointsTable") return <PointsTableScreen data={data} params={params} />;
+  if (screen === "battingLeaders" || screen === "bowlingLeaders") return <LeadersScreen data={data} params={params} />;
   return null;
 }

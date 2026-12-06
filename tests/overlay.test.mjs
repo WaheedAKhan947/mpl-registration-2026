@@ -355,6 +355,8 @@ describe("operator control", async () => {
     assert.equal(canShowScreen("result", base), true);
     assert.equal(canShowScreen("pointsTable", { ...base, pointsTable: null }), false);
     assert.equal(canShowScreen("pointsTable", { ...base, pointsTable: [{ team: "A" }] }), true);
+    assert.equal(canShowScreen("battingLeaders", { ...base, leaders: { rows: [] } }), false);
+    assert.equal(canShowScreen("bowlingLeaders", { ...base, leaders: { kind: "bowling", rows: [{ id: "p" }] } }), true);
     assert.equal(canShowScreen(null, base), false);
   });
 });
