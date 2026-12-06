@@ -97,6 +97,8 @@ function MatchUpBar({ data, params }) {
     line = `${teamStyle(situation.winner).label} won the toss and chose to ${situation.decision === "bowl" ? "bowl" : "bat"}`;
   } else if (match.result) {
     line = match.result;
+  } else if (match.status === "postponed") {
+    line = `Postponed${match.statusNote ? ` · ${match.statusNote}` : ""}`;
   } else {
     line = match.time ? `Starts ${match.time}${match.venue ? ` · ${match.venue}` : ""}` : "Starting soon";
   }
@@ -132,9 +134,67 @@ function MatchUpBar({ data, params }) {
   );
 }
 
+// After the match: the whole bar is the result (no scores), with the
+// winner's badge, or both badges for a tie / no result.
+function ResultBar({ data, params }) {
+  const { match, situation } = data;
+  const top = params.position === "top";
+  const winner = situation?.outcome === "win" && situation.winner ? teamStyle(situation.winner) : null;
+  const a = teamStyle(match.teamA);
+  const b = teamStyle(match.teamB);
+  const text = situation?.type === "result" ? resultText(situation, match) : match.result || "Match finished";
+  const accent = winner ? winner.color : "#16305c";
+  return (
+    <div
+      className={`absolute ${top ? "ovl-enter-top" : "ovl-enter-bottom"}`}
+      style={{ left: params.width * 0.05, right: params.width * 0.05, ...(top ? { top: params.height * 0.05 } : { bottom: params.height * 0.05 }) }}
+      data-result-bar
+    >
+      <div
+        className={`flex items-center gap-6 overflow-hidden rounded-2xl px-8 shadow-[0_14px_40px_rgba(0,0,0,0.45)] ring-1 ring-white/10 ${GLASS}`}
+        style={{ height: 104, background: `linear-gradient(105deg, ${seeThrough(accent)} 0%, rgba(6,15,34,0.82) 45%, rgba(6,15,34,0.82) 100%)` }}
+      >
+        {winner ? <Badge team={winner} size={82} /> : <Badge team={a} size={70} />}
+        <div className="min-w-0 flex-1 text-center">
+          <div className="text-[16px] font-black uppercase tracking-[0.28em] text-[#f4b63d]">
+            Result{match.matchNumber ? ` · Match ${match.matchNumber}` : ""}
+          </div>
+          <div className="mt-1 truncate font-display text-[48px] uppercase leading-none tracking-[0.04em] text-white">{text}</div>
+        </div>
+        {winner ? <span className="w-[82px] shrink-0" /> : <Badge team={b} size={70} />}
+      </div>
+    </div>
+  );
+}
+
+// Play stopped (rain, bad light): a strip above the score bar until play resumes.
+const STOPPAGE_TITLES = { rain: "Rain delay", bad_light: "Bad light", other: "Play stopped" };
+export function StoppageStrip({ data, params }) {
+  const stop = data?.match?.interruption;
+  if (!stop) return null;
+  const top = params.position === "top";
+  return (
+    <div
+      className={`ovl-lite-anim ovl-screen-in absolute left-1/2 flex -translate-x-1/2 items-center gap-4 rounded-full bg-[#16305c]/90 px-8 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.45)] ring-2 ring-[#f4b63d]/60 ${GLASS}`}
+      style={top ? { top: params.height * 0.05 + 150 } : { bottom: params.height * 0.05 + (params.layout === "portrait" ? 440 : 175) }}
+      data-stoppage
+    >
+      {stop.reason === "rain" ? (
+        <svg viewBox="0 0 24 24" className="h-9 w-9 text-[#9fd3ff]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3" />
+          <path d="M8 19v2M8 13v2M16 19v2M16 13v2M12 21v2M12 15v2" />
+        </svg>
+      ) : null}
+      <span className="font-display text-[34px] uppercase leading-none tracking-[0.08em] text-white">{STOPPAGE_TITLES[stop.reason] || "Play stopped"}</span>
+      {stop.note ? <span className="text-[24px] font-extrabold uppercase tracking-wide text-[#f4b63d]">{stop.note}</span> : null}
+    </div>
+  );
+}
+
 export default function ScoreBar({ data, params }) {
   const { match, innings = [], now, situation } = data || {};
   if (!match) return null;
+  if (situation?.type === "result" || (match.scoringStatus === "completed" && match.result)) return <ResultBar data={data} params={params} />;
   if (!now) return <MatchUpBar data={data} params={params} />;
 
   const current = innings.find((i) => i.number === now?.inningsNumber) || innings[innings.length - 1] || null;

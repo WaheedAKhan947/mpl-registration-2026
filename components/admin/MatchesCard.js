@@ -26,6 +26,7 @@ const STATUS_PILL_CLASSES = {
   live: "bg-brand-red text-white",
   completed: "bg-green/10 text-green-dark",
   abandoned: "bg-ink/10 text-muted",
+  postponed: "bg-gold/25 text-navy-dark",
 };
 
 const PLAYER_LIST_ID = "match-player-suggestions";
@@ -49,6 +50,7 @@ function emptyForm() {
     teamA: "",
     teamB: "",
     status: "upcoming",
+    statusNote: "",
     teamAInnings: { ...EMPTY_INNINGS },
     teamBInnings: { ...EMPTY_INNINGS },
     result: "",
@@ -83,6 +85,7 @@ function matchToForm(match) {
     teamA: match.teamA,
     teamB: match.teamB,
     status: match.status,
+    statusNote: match.statusNote || "",
     teamAInnings: inningsToForm(match.teamAInnings),
     teamBInnings: inningsToForm(match.teamBInnings),
     result: match.result,
@@ -111,6 +114,7 @@ function formToPayload(form) {
     teamA: form.teamA,
     teamB: form.teamB,
     status: form.status,
+    statusNote: form.status === "postponed" || form.status === "abandoned" ? form.statusNote : "",
     teamAInnings: inningsToPayload(form.teamAInnings),
     teamBInnings: inningsToPayload(form.teamBInnings),
     result: form.result,
@@ -320,6 +324,23 @@ function MatchForm({ initial, playersByTeam, saving, onSubmit, onCancel }) {
           </select>
         </Field>
       </div>
+      {form.status === "postponed" || form.status === "abandoned" ? (
+        <Field label={form.status === "postponed" ? "Postponed because (optional)" : "Abandoned because (optional)"}>
+          <input
+            value={form.statusNote}
+            onChange={(event) => update({ statusNote: event.target.value })}
+            maxLength={80}
+            placeholder="Rain, ground unfit, bad light..."
+            className={INPUT_CLASSES}
+          />
+        </Field>
+      ) : null}
+      {form.status === "postponed" ? (
+        <p className="text-xs text-muted">
+          To reschedule, change the date (and time) and save: the match becomes Upcoming again and the site shows
+          &quot;Rescheduled from&quot; the old date.
+        </p>
+      ) : null}
       {sameTeam ? <p className="text-sm font-semibold text-brand-red">Pick two different teams.</p> : null}
 
       <div className="grid gap-3.5 lg:grid-cols-2">
@@ -576,6 +597,10 @@ export default function MatchesCard() {
                     </span>
                   </p>
                   <p className="text-sm text-muted">{details}</p>
+                  {match.statusNote ? <p className="text-sm font-semibold text-ink">Reason: {match.statusNote}</p> : null}
+                  {match.rescheduledFrom ? (
+                    <p className="text-sm font-semibold text-navy">Rescheduled from {formatMatchDate(match.rescheduledFrom)}</p>
+                  ) : null}
                   {scores ? <p className="text-sm font-semibold text-ink">{scores}</p> : null}
                   {match.result ? <p className="text-sm font-semibold text-green-dark">{match.result}</p> : null}
                   {motm.name ? (

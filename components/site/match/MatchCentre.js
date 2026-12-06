@@ -6,6 +6,7 @@ import Link from "next/link";
 import { formatMatchDate, formatScore, teamLogo } from "@/lib/matches";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import PlayerLink from "@/components/site/PlayerLink";
+import { matchNotice } from "@/components/site/matchNotice";
 
 const LIVE_POLL_MS = 5000;
 const IDLE_POLL_MS = 30000;
@@ -124,6 +125,7 @@ function StatusBadge({ match, t }) {
     live: [t("scorecard.statusLive"), "bg-brand-red text-white"],
     completed: [t("scorecard.statusCompleted"), "bg-gold text-navy-dark"],
     abandoned: [t("scorecard.statusAbandoned"), "bg-white/15 text-white/80"],
+    postponed: [t("scorecard.statusPostponed"), "bg-gold/25 text-gold"],
   };
   const [label, className] = labels[live ? "live" : match.status] || labels.upcoming;
   return (
@@ -171,6 +173,11 @@ function ScoreHeader({ live, t }) {
           {match.matchNumber ? t("scorecard.matchNumber", { n: match.matchNumber }) : t("scorecard.fixture")}
         </p>
         <p className="text-sm text-white/65">{meta}</p>
+        {matchNotice(match, t) ? (
+          <p className="mt-3 inline-flex rounded-lg bg-[#16305c]/80 px-3 py-1.5 text-sm font-extrabold text-[#9fd3ff]" data-match-notice>
+            {matchNotice(match, t)}
+          </p>
+        ) : null}
 
         <div className="mt-5 grid gap-3">
           {[match.teamA, match.teamB].map((team) => {

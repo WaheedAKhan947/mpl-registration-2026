@@ -94,6 +94,15 @@ export function ComingUpScreen({ data, params }) {
           )
         )}
       </div>
+      {match.status === "postponed" ? (
+        <div className="pb-3 text-center font-display text-[46px] uppercase tracking-[0.08em] text-[#f4b63d]" style={shadow}>
+          Postponed{match.statusNote ? ` · ${match.statusNote}` : ""}
+        </div>
+      ) : match.rescheduledFrom ? (
+        <div className="pb-3 text-center text-[26px] font-extrabold uppercase tracking-[0.14em] text-[#f4b63d]" style={shadow}>
+          Rescheduled from {formatMatchDate(match.rescheduledFrom)}
+        </div>
+      ) : null}
       {when ? (
         <div className="pb-10 text-center text-[32px] font-extrabold uppercase tracking-[0.12em] text-white" style={shadow}>
           {when}

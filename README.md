@@ -126,6 +126,13 @@ The setup can be changed until the first ball is bowled.
 - The wicket flow asks for the dismissal type, who is out, the fielder and, for a run out, the runs completed and the delivery type.
 - After a wicket the next-batter picker opens. After an over, the next-bowler picker opens, with the previous bowler and anyone at their limit greyed out.
 - **More** has other runs (overthrows), penalty runs, a mid-over bowler change, ending an innings early, editing an earlier ball, changing the setup, and abandoning the match.
+- **Rain, bad light and other stoppages.**
+  - **Stop play** (More > Stop play: rain / bad light / other reason, with an optional note such as "Resuming 4:30 PM") shows a RAIN DELAY strip above the stream's score bar and "Rain delay · Resuming 4:30 PM" on the website until **Resume play**. Scoring stays open.
+  - **Fewer overs** after a delay: "Rain: revised target or overs (DLS)" when starting the chase.
+  - **No play possible:** More > Abandon: rain (no result), which records "No result (rain)". No-result matches give each side 1 point.
+  - **Postponed / rescheduled** (Scorecard & Fixtures): set the status to Postponed with an optional reason ("Rain"). To reschedule, change the date and save: the match becomes Upcoming again and the site and overlay show "Rescheduled from" the original date.
+  - **Ties** need nothing: level scores give "Match tied" (1 point each).
+- **After the result**, the stream's score bar (with "Score bar only", or once the Result screen is off) shows only the result across the whole bar, with the winner's badge.
 - At the innings break, pick the chasing openers, with an optional manual revised target or overs for rain (DLS).
 - When the chase ends, the result is shown for confirmation before **Finish match** saves it.
 

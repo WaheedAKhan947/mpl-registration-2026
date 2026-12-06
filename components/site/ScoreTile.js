@@ -6,6 +6,7 @@ import Link from "next/link";
 import { formatMatchDate, formatScore, shiftIsoDate, teamLogo } from "@/lib/matches";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { situationText } from "@/components/site/match/MatchCentre";
+import { matchNotice } from "@/components/site/matchNotice";
 
 // Compact match card in the homepage stats bar:
 //   a live match  -> live score, situation, batters and bowler (every 5 s)
@@ -161,7 +162,12 @@ export default function ScoreTile() {
   if (mode === "upcoming") status = when(main, data.todayDate, t);
   else status = (detail && situationText(detail.situation, t)) || main.result || "";
   if (mode === "live" && !status && detail?.now) status = `${t("matchCentre.crr")} ${Number(detail.now.runRate || 0).toFixed(2)}`;
-  const statusTone = mode === "live" ? "text-brand-red" : mode === "result" ? "text-green-dark" : "text-muted";
+  let statusTone = mode === "live" ? "text-brand-red" : mode === "result" ? "text-green-dark" : "text-muted";
+  const notice = matchNotice(detail?.match || main, t);
+  if (notice && mode !== "result") {
+    status = mode === "upcoming" ? `${notice} · ${status}` : notice;
+    statusTone = "text-navy";
+  }
 
   const now = mode === "live" ? detail?.now : null;
   const ctaLabel = mode === "upcoming" ? t("hero.matchDetails") : t("scorecard.viewDetails");

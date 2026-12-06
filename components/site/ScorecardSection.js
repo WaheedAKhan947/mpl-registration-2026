@@ -14,6 +14,8 @@ const LIVE_REFRESH_MS = 15 * 1000;
 
 // Fired on window when a match goes live, gets a result or is re-opened, so
 // the points table can refresh straight away.
+import { matchNotice } from "@/components/site/matchNotice";
+
 export const RESULTS_UPDATED_EVENT = "mpl:results-updated";
 
 function getStatusBadges(t) {
@@ -22,6 +24,7 @@ function getStatusBadges(t) {
     live: { label: t("scorecard.statusLive"), className: "bg-brand-red text-white" },
     completed: { label: t("scorecard.statusCompleted"), className: "bg-gold text-navy-dark" },
     abandoned: { label: t("scorecard.statusAbandoned"), className: "bg-white/15 text-white/80" },
+    postponed: { label: t("scorecard.statusPostponed"), className: "bg-gold/25 text-gold" },
   };
 }
 
@@ -127,11 +130,12 @@ function InningsBlock({ team, innings, showScore }) {
 
 function MatchCard({ match }) {
   const { t } = useLanguage();
-  const showScore = match.status !== "upcoming";
+  const showScore = match.status !== "upcoming" && match.status !== "postponed";
+  const notice = matchNotice(match, t);
   const motm = match.manOfTheMatch;
   const meta = [formatMatchDate(match.date), match.time, match.venue].filter(Boolean).join(" · ");
   const kickoff = match.time ? t("scorecard.startsAt", { time: match.time }) : t("scorecard.startTimeTba");
-  const hasFooter = Boolean(match.result || motm.name || !showScore);
+  const hasFooter = Boolean(match.result || motm.name || !showScore || notice);
 
   return (
     <Link
@@ -155,6 +159,7 @@ function MatchCard({ match }) {
 
       {hasFooter ? (
         <footer className="border-t border-white/10 bg-black/25 px-4 py-3">
+          {notice ? <p className="mb-1 text-sm font-extrabold text-[#9fd3ff]">{notice}</p> : null}
           {match.result ? (
             <p className="font-display text-[1rem] uppercase leading-snug text-gold">{match.result}</p>
           ) : !showScore ? (

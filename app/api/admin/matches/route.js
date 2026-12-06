@@ -72,6 +72,7 @@ function readMatch(body) {
       teamA,
       teamB,
       status: MATCH_STATUSES.includes(body.status) ? body.status : "upcoming",
+      statusNote: text(body.statusNote, 80),
       teamAInnings: readInnings(body.teamAInnings),
       teamBInnings: readInnings(body.teamBInnings),
       result: text(body.result, 200),
@@ -127,6 +128,19 @@ export async function PUT(request) {
   }
 
   await connectToDatabase();
+  const before = await Match.findById(body.id).select("date status rescheduledFrom scoringStatus").lean();
+  if (!before) {
+    return NextResponse.json({ error: "Match not found." }, { status: 404 });
+  }
+  // Moving an unplayed fixture to another day: remember the original date
+  // ("Rescheduled from ..."), and a postponed match becomes upcoming again.
+  const unplayed = !["completed", "abandoned"].includes(before.status) && (before.scoringStatus || "not_started") === "not_started";
+  if (unplayed && before.date && data.date !== before.date) {
+    data.rescheduledFrom = before.rescheduledFrom || before.date;
+    if (data.status === "postponed" && before.status === "postponed") data.status = "upcoming";
+  }
+  if (data.rescheduledFrom && data.rescheduledFrom === data.date) data.rescheduledFrom = "";
+
   const match = await Match.findByIdAndUpdate(body.id, data, { new: true, runValidators: true }).lean();
   if (!match) {
     return NextResponse.json({ error: "Match not found." }, { status: 404 });

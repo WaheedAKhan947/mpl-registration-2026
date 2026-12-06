@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import OverlayCanvas from "@/components/overlay/OverlayCanvas";
 import CornerBug from "@/components/overlay/CornerBug";
-import ScoreBar from "@/components/overlay/ScoreBar";
+import ScoreBar, { StoppageStrip } from "@/components/overlay/ScoreBar";
 import EffectsLayer from "@/components/overlay/EffectsLayer";
 import OverlayScreen from "@/components/overlay/Screens";
 import SponsorStrip from "@/components/overlay/SponsorStrip";
@@ -101,7 +101,8 @@ export default function OverlayApp({ matchId, params, initial }) {
           {screen ? <OverlayScreen key={screen} screen={screen} data={data} params={params} /> : <ScoreBar data={data} params={params} />}
         </>
       ) : null}
-      {data && !screen && panel !== "none" ? <QuickPanel key={panel} panel={panel} data={data} params={params} /> : null}
+      {data && !screen && data.match?.interruption ? <StoppageStrip data={data} params={params} /> : null}
+      {data && !screen && panel !== "none" && !data.match?.interruption ? <QuickPanel key={panel} panel={panel} data={data} params={params} /> : null}
       {/* Hidden behind full screens, which use the whole safe area. */}
       {data && showSponsors && !screen ? <SponsorStrip params={params} /> : null}
       {/* Lower-third cards (new batter) play on their own channel, below the

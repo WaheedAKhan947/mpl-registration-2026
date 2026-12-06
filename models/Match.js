@@ -66,6 +66,17 @@ const MatchSchema = new mongoose.Schema(
       margin: { type: Number, default: null },
       marginType: { type: String, enum: ["", "runs", "wickets"], default: "" },
     },
+    // Reason shown for a postponed or abandoned match ("Rain", "Ground unfit").
+    statusNote: { type: String, trim: true, maxlength: 80, default: "" },
+    // The original date (YYYY-MM-DD) when an unplayed fixture is moved.
+    rescheduledFrom: { type: String, trim: true, default: "" },
+    // Play stopped during a live match (rain, bad light...), set from Live
+    // Scoring; cleared when play resumes or the match is finished.
+    interruption: {
+      reason: { type: String, enum: ["", "rain", "bad_light", "other"], default: "" },
+      note: { type: String, trim: true, maxlength: 80, default: "" },
+      since: { type: Date, default: null },
+    },
     // 0 before the toss, then 1 / 2 (3 / 4 for a super over).
     currentInnings: { type: Number, default: 0 },
     // Accounts allowed to score this match; empty means any admin or scorer.

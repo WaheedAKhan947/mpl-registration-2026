@@ -31,8 +31,11 @@ export async function POST(request) {
   const inningsDocs = await Innings.find({ match: match._id }).sort({ number: 1 }).lean();
   let result;
 
+  // Abandoned (no result), optionally with a reason ("rain").
+  const abandonReason = body.abandoned === true ? String(body.reason || "").trim().slice(0, 80) : "";
   if (body.abandoned === true) {
     result = computeResult({ abandoned: true });
+    if (abandonReason) result = { ...result, text: `No result (${abandonReason.toLowerCase()})` };
   } else {
     const first = inningsDocs.find((i) => i.number === 1);
     const second = inningsDocs.find((i) => i.number === 2);
@@ -59,6 +62,8 @@ export async function POST(request) {
       $set: {
         scoringStatus: "completed",
         status: result.outcome === "no_result" ? "abandoned" : "completed",
+        statusNote: abandonReason,
+        interruption: { reason: "", note: "", since: null },
         result: result.text,
         resultInfo: {
           outcome: result.outcome,

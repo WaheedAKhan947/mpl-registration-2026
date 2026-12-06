@@ -5,6 +5,7 @@ import Button from "@/components/ui/Button";
 import Notice from "@/components/admin/Notice";
 import Panel from "@/components/admin/Panel";
 import { INPUT_CLASSES } from "@/components/admin/formStyles";
+import { INTERRUPTION_LABELS } from "@/lib/matches";
 import { bowlerProblem, computeResult, formatOvers, replayInnings, validateBall } from "@/lib/scoring";
 import { safeJsonResponse } from "@/lib/http";
 import {
@@ -723,6 +724,21 @@ export default function LiveScorer({ data, setData, user, onEditSetup, onChanged
     <div className="grid gap-3 pb-6">
       <ScoreHeader view={view} />
 
+      {data.match.interruption ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-navy/20 bg-navy/[0.06] p-3.5" data-stoppage>
+          <div className="min-w-0 flex-1">
+            <p className="font-black text-navy">{INTERRUPTION_LABELS[data.match.interruption.reason] || "Play stopped"}</p>
+            <p className="text-sm text-muted">
+              Shown on the stream and the website
+              {data.match.interruption.note ? `: "${data.match.interruption.note}"` : ""}. Scoring stays open.
+            </p>
+          </div>
+          <Button type="button" size="sm" disabled={busy} onClick={() => blocking("/api/admin/scoring/interruption", { reason: null })}>
+            Resume play
+          </Button>
+        </div>
+      ) : null}
+
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
 
       {showBreak ? (
@@ -913,6 +929,39 @@ export default function LiveScorer({ data, setData, user, onEditSetup, onChanged
               onClick: () => {
                 setSheet(null);
                 onEditSetup?.();
+              },
+            },
+            ...["rain", "bad_light", "other"].map((reason) => ({
+              label: { rain: "Stop play: rain", bad_light: "Stop play: bad light", other: "Stop play: other reason" }[reason],
+              hint:
+                reason === "rain"
+                  ? "Shows RAIN DELAY on the stream and site until you resume"
+                  : "Shows the stoppage on the stream and site until you resume",
+              hidden: Boolean(data.match.interruption),
+              onClick: () => {
+                setSheet(null);
+                const note = prompt("Optional note for viewers (for example: Resuming 4:30 PM)", "");
+                if (note === null) return;
+                blocking("/api/admin/scoring/interruption", { reason, note });
+              },
+            })),
+            {
+              label: "Resume play",
+              hidden: !data.match.interruption,
+              onClick: () => {
+                setSheet(null);
+                blocking("/api/admin/scoring/interruption", { reason: null });
+              },
+            },
+            {
+              label: "Abandon: rain (no result)",
+              hint: "Records \"No result (rain)\"",
+              tone: "danger",
+              onClick: () => {
+                setSheet(null);
+                if (confirm("Abandon this match because of rain, with no result?")) {
+                  blocking("/api/admin/scoring/finish", { abandoned: true, reason: "Rain" });
+                }
               },
             },
             {
