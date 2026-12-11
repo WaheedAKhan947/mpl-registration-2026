@@ -6,6 +6,7 @@ import Notice from "@/components/admin/Notice";
 import Panel from "@/components/admin/Panel";
 import { INPUT_CLASSES } from "@/components/admin/formStyles";
 import { INTERRUPTION_LABELS } from "@/lib/matches";
+import MatchSummaryButton from "@/components/admin/MatchSummaryImage";
 import { bowlerProblem, computeResult, formatOvers, replayInnings, validateBall } from "@/lib/scoring";
 import { safeJsonResponse } from "@/lib/http";
 import {
@@ -386,6 +387,12 @@ function FinishedPanel({ server, canReopen, busy, onReopen }) {
             </li>
           ))}
       </ul>
+      {server.match.scoringStatus === "completed" ? (
+        <div className="mt-4">
+          <MatchSummaryButton matchId={server.match.id} matchNumber={server.match.matchNumber} />
+          <p className="mt-1.5 text-xs text-muted">A result image for WhatsApp and Facebook (1080 x 1920).</p>
+        </div>
+      ) : null}
       {canReopen ? (
         <div className="mt-4">
           <Button type="button" variant="secondary" onClick={onReopen} disabled={busy}>

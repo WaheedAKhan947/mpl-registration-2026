@@ -12,6 +12,7 @@ import {
   INPUT_CLASSES,
 } from "@/components/admin/formStyles";
 import { ROSTER_TEAMS } from "@/lib/siteData";
+import MatchSummaryButton from "@/components/admin/MatchSummaryImage";
 import {
   MATCH_STATUSES,
   STATUS_LABELS,
@@ -603,6 +604,11 @@ export default function MatchesCard() {
                   ) : null}
                   {scores ? <p className="text-sm font-semibold text-ink">{scores}</p> : null}
                   {match.result ? <p className="text-sm font-semibold text-green-dark">{match.result}</p> : null}
+                  {match.scoringStatus === "completed" ? (
+                    <div className="mt-2">
+                      <MatchSummaryButton matchId={match.id} matchNumber={match.matchNumber} />
+                    </div>
+                  ) : null}
                   {motm.name ? (
                     <p className="text-sm text-muted">
                       Man of the Match: <span className="font-bold text-ink">{motm.name}</span>
