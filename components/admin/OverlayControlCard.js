@@ -9,6 +9,7 @@ import { INPUT_CLASSES } from "@/components/admin/formStyles";
 import { RefreshIcon } from "@/components/admin/icons";
 import { formatMatchDate } from "@/lib/matches";
 import { safeJsonResponse } from "@/lib/http";
+import useVisibleInterval from "@/components/admin/useVisibleInterval";
 
 // Admin > Stream Overlay: drive the broadcast overlay of one match without
 // touching OBS / PRISM. Every overlay showing that match picks a change up on
@@ -129,13 +130,12 @@ export default function OverlayControlCard() {
 
   // Refresh now and then so "last highlight" follows the scoring.
   useEffect(() => {
-    if (!matchId) return undefined;
+    if (!matchId) return;
     setState(null);
     setPlayer("");
     load(matchId);
-    const timer = setInterval(() => load(matchId), 10000);
-    return () => clearInterval(timer);
   }, [matchId, load]);
+  useVisibleInterval(() => load(matchId), matchId ? 30000 : 0);
 
   async function send(action, value, done) {
     setBusy(`${action}:${value ?? ""}`);

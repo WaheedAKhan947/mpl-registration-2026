@@ -6,6 +6,7 @@ import { RefreshIcon } from "@/components/admin/icons";
 import { LEAGUE_TIME_ZONE } from "@/lib/matches";
 import { safeJsonResponse } from "@/lib/http";
 import { DEFAULT_LEAD_SECONDS, HIGHLIGHT_LABELS, highlightsCsv, videoTime } from "@/lib/overlay/highlights";
+import useVisibleInterval from "@/components/admin/useVisibleInterval";
 
 // Highlights log for whoever edits the recorded stream: every four, six,
 // wicket, fifty, hundred and hat-trick with the clock time it was scored and,
@@ -65,9 +66,8 @@ export default function HighlightsLog({ matchId, streamStartedAt, onStreamStart,
 
   useEffect(() => {
     load();
-    const timer = setInterval(load, 30000);
-    return () => clearInterval(timer);
   }, [load]);
+  useVisibleInterval(load, 60000);
 
   const leadSeconds = Math.max(0, Math.min(60, Number(lead) || 0));
   const shown = useMemo(

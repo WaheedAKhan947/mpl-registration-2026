@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import LoginCard from "@/components/admin/LoginCard";
 import AdminDashboard from "@/components/admin/AdminDashboard";
+import useVisibleInterval from "@/components/admin/useVisibleInterval";
 
 export default function AdminPage() {
   const [checkingSession, setCheckingSession] = useState(true);
@@ -23,37 +24,30 @@ export default function AdminPage() {
       .finally(() => setCheckingSession(false));
   }, []);
 
-  // While signed in, re-check the account every 30 seconds and when the tab
-  // comes back: if the owner has switched it off (or removed it), return to
+  // While signed in and visible, re-check the account every minute: if the owner has switched it off (or removed it), return to
   // the login screen. Network errors are ignored (the next check retries).
+  const signedIn = useRef(false);
   useEffect(() => {
-    if (!authenticated) return undefined;
-    let stopped = false;
-    async function check() {
-      try {
-        const res = await fetch("/api/admin/session", { cache: "no-store" });
-        const data = await res.json();
-        if (stopped) return;
-        if (!data.authenticated) {
-          setNotice("You have been signed out. Your access may have been turned off by the league owner.");
-          setAuthenticated(false);
-          setUser(null);
-        } else {
-          setUser((prev) => (prev && prev.role === data.role && prev.name === data.name ? prev : { id: data.id, name: data.name, email: data.email, role: data.role }));
-        }
-      } catch {
-        // Offline for a moment: try again on the next check.
-      }
-    }
-    const timer = setInterval(check, 30000);
-    const onVisible = () => document.visibilityState === "visible" && check();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
+    signedIn.current = authenticated;
   }, [authenticated]);
+
+  async function checkSession() {
+    try {
+      const res = await fetch("/api/admin/session", { cache: "no-store" });
+      const data = await res.json();
+      if (!signedIn.current) return;
+      if (!data.authenticated) {
+        setNotice("You have been signed out. Your access may have been turned off by the league owner.");
+        setAuthenticated(false);
+        setUser(null);
+      } else {
+        setUser((prev) => (prev && prev.role === data.role && prev.name === data.name ? prev : { id: data.id, name: data.name, email: data.email, role: data.role }));
+      }
+    } catch {
+      // Offline for a moment: try again on the next check.
+    }
+  }
+  useVisibleInterval(checkSession, authenticated ? 60000 : 0);
 
   async function handleLogin(email, password) {
     const res = await fetch("/api/admin/login", {

@@ -6,6 +6,7 @@ import Panel from "@/components/admin/Panel";
 import Notice from "@/components/admin/Notice";
 import { TrashIcon } from "@/components/admin/icons";
 import { DELETE_BUTTON_CLASSES, INPUT_CLASSES } from "@/components/admin/formStyles";
+import useVisibleInterval from "@/components/admin/useVisibleInterval";
 
 const EMPTY_FORM = { name: "", email: "", password: "", role: "admin" };
 const TIME_ZONE = "Asia/Karachi";
@@ -96,10 +97,9 @@ export default function AdminsSettingsCard({ currentUserId }) {
 
   useEffect(() => {
     loadAdmins();
-    // Keep "last active" fresh while the owner has this open.
-    const timer = setInterval(() => loadAdmins({ quiet: true }), 60000);
-    return () => clearInterval(timer);
   }, []);
+  // Keep "last active" fresh while the owner has this open.
+  useVisibleInterval(() => loadAdmins({ quiet: true }), 60000);
 
   async function loadAdmins({ quiet = false } = {}) {
     if (!quiet) setLoading(true);
