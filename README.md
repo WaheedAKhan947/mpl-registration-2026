@@ -19,8 +19,8 @@ The homepage is made up of these sections, most of them driven live from the dat
 | **Stats bar** | Live count of registered MPL players (`/api/stats`) | Automatic |
 | **About** | About the league | Static |
 | **Teams** | The six franchises. Clicking a team opens its **roster**: allocated players with photos and roles, captain first, then vice-captain, plus the team owner | Teams & Captains, MPL Registrations |
-| **Points table** | Standings: played, won, lost, tied, no result, points, net run rate. Computed automatically from finished ball-by-ball matches, with manual rows as overrides (see [Points table](#points-table)). Refreshes by itself as soon as the scorecard shows a new result, and every 30 seconds while the page is open | Live Scoring (automatic), Points Table |
-| **Scorecard** | Fixtures and results: upcoming / live / completed / abandoned, innings scores, top batter and bowler per side, result text, man of the match. Each card links to its match page. Ball-by-ball matches update by themselves. The section refreshes every 15 seconds on a match day or while a match is live, and every minute otherwise. Dates follow the league time zone (`Asia/Karachi`) | Live Scoring, Scorecard & Fixtures |
+| **Points table** | Standings: played, won, lost, tied, no result, points, net run rate. Computed automatically from finished ball-by-ball matches, with manual rows as overrides (see [Points table](#points-table)). Refreshes by itself as soon as the scorecard shows a new result, and when the visitor returns to the tab | Live Scoring (automatic), Points Table |
+| **Scorecard** | Fixtures and results: upcoming / live / completed / abandoned, innings scores, top batter and bowler per side, result text, man of the match. Each card links to its match page. Ball-by-ball matches update by themselves. The section refreshes every 30 seconds while a match is live, every minute while a match is still to be played today, and every 5 minutes otherwise. Dates follow the league time zone (`Asia/Karachi`) | Live Scoring, Scorecard & Fixtures |
 | **Management** | League management members with photo, role and bio (English + Urdu) | Management |
 | **Gallery** | Photo carousel | Static |
 | **Highlights** | Embedded YouTube highlight video (any YouTube link format is accepted) | Settings |
@@ -261,7 +261,7 @@ The overlay is a web page with a **transparent background** that shows TV-style 
 - The state is stored per match in `OverlayState`; the public overlay feed includes it.
 - The sponsor panel and quick panels are hidden while a full-screen screen is up.
 
-**Highlights log (Admin > Stream Overlay).** Every four, six, wicket, fifty, hundred and hat-trick of the match, with the clock time it was scored, so whoever edits the stream recording can find each moment. It is built from the balls already saved, so nothing extra has to be recorded, and it refreshes every 30 seconds.
+**Highlights log (Admin > Stream Overlay).** Every four, six, wicket, fifty, hundred and hat-trick of the match, with the clock time it was scored, so whoever edits the stream recording can find each moment. It is built from the balls already saved, so nothing extra has to be recorded, and it refreshes every minute.
 - Press **Started now** when the stream goes live (or type the start time, in Pakistan time, and press **Set time**). Each moment then also gets its **video time**: where it is in the recording.
 - **Clip lead** (10 seconds by default) moves each video time earlier, because the scorer taps a ball a few seconds after it happens.
 - Filter by wickets, sixes, fours or milestones, and **Download CSV** for the editor.
@@ -270,7 +270,7 @@ The overlay is a web page with a **transparent background** that shows TV-style 
 
 **How it stays live.**
 - The first frame is rendered by the server, so the score is there straight away, even right after the streaming app reloads the page.
-- The page then polls `GET /api/matches/<matchId>/overlay` every 2 seconds, or 3.5 seconds in `lite` mode. That response is cached for 1 second, so many viewers cost one database read per second.
+- The page then polls `GET /api/matches/<matchId>/overlay` every 2 seconds, or 3.5 seconds in `lite` mode, while the match is in progress. Before the first ball and after the result it polls every 5 seconds, and every 30 seconds once nothing has changed for 15 minutes (an hour during play); any change brings it back to full speed, and reloading the source does so at once. That response is cached for 1 second, so many viewers cost one database read per second.
 - If the network or server fails, the last score **stays on screen**. Retries are quiet and back off up to 10 seconds, so no error ever shows on stream.
 - `?delay=N` holds every new score back N seconds, so the graphics change together with the stream video. The video usually reaches viewers a few seconds late.
 
@@ -333,7 +333,7 @@ Bad or out-of-range values fall back to safe defaults, so a typo in the app's UR
   - The owner creates scorer accounts from **Settings > Team access** by choosing the role "Scorer".
   - A match can also be limited to named scorer accounts. If none are named, any scorer can score it.
 - The last owner cannot be removed, and you cannot remove your own account.
-- **Access on/off (owners).** In **Settings > Team access** each admin and scorer has an on/off switch. Switched off, the account is signed out straight away (any API call is refused, and an open dashboard returns to the login screen within 30 seconds) and cannot sign in ("Your access has been turned off by the league owner"). Switching it back on needs a fresh sign-in; old sessions stay invalid. Owner accounts and your own account have no switch. Removing an account or changing its role also takes effect immediately.
+- **Access on/off (owners).** In **Settings > Team access** each admin and scorer has an on/off switch. Switched off, the account is signed out straight away (any API call is refused, and an open dashboard returns to the login screen within a minute while it is on screen) and cannot sign in ("Your access has been turned off by the league owner"). Switching it back on needs a fresh sign-in; old sessions stay invalid. Owner accounts and your own account have no switch. Removing an account or changing its role also takes effect immediately.
 - **Activity tracking (owners).** Each account shows when it was last active (updated at most once a minute), its last login with the device (for example "Chrome on Android"; no IP addresses are stored), number of logins, the last 5 logins, failed sign-in attempts or a lockout, and how many balls it has scored with the time of the last one.
 - **Brute-force protection.** After 5 failed logins an account is locked for 15 minutes.
 - Sessions are an `httpOnly`, HMAC-signed cookie valid for **12 hours**, carrying the account id and a session version. Every `/api/admin/*` route then checks the account in the database (`lib/adminSession.js`): it must still exist, be switched on and have the same session version, and its role comes from the database. Rotating `SESSION_SECRET` still logs out every session instantly.
@@ -493,7 +493,7 @@ Make sure MongoDB Atlas accepts connections from your host (**Atlas > Network Ac
 
 Scorer accounts may use the League routes in the table above: matches, teams, points-table, draft-players, and a `PUT` to registrations that changes only `allocatedTeam`. Every other admin route refuses them.
 
-Public match responses are cached briefly at the CDN: 3 seconds while a match is live and 10 seconds otherwise. Player and leaderboard responses are cached for 15 seconds. Many viewers then share one database read, and a result still shows within seconds.
+Public responses are cached at the CDN (`lib/cacheHeaders.js`), because a cached answer runs no function and uses none of Vercel's free CPU allowance. Match pages: 3 seconds while live, 10 before the start, 60 once finished. Fixtures: 5 seconds while live, 15 otherwise. Settings: 30 seconds. Teams, points table, sponsors, management, ambassadors, players and leaderboards: 60 seconds. An old copy can be shown once more while a new one is fetched, so an admin edit appears on the site within about two minutes at most, and settings within about one. Admin routes and form submissions send `private, no-store`. Many viewers then share one database read.
 
 ### Live scoring (owner, admin or scorer session)
 
