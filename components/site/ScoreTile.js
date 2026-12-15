@@ -210,13 +210,14 @@ export default function ScoreTile() {
       {next ? (
         <Link
           href={`/match/${next.id}`}
+          prefetch={false}
           className="border-t border-dashed border-ink/10 px-6 py-2.5 text-[0.78rem] font-semibold text-muted hover:text-ink sm:px-7"
         >
           <span className="font-black uppercase text-ink/80">{t("scorecard.nextMatch")}:</span> {next.teamA} {t("hero.vs")} {next.teamB} · {when(next, data.todayDate, t)}
         </Link>
       ) : null}
       <div className="flex justify-end border-t border-ink/10 bg-[#fafbfa] px-6 py-2.5 sm:px-7">
-        <Link href={`/match/${main.id}`} className="shrink-0 text-[0.8rem] font-black uppercase tracking-wide text-green-dark hover:text-green">
+        <Link href={`/match/${main.id}`} prefetch={false} className="shrink-0 text-[0.8rem] font-black uppercase tracking-wide text-green-dark hover:text-green">
           {ctaLabel} →
         </Link>
       </div>

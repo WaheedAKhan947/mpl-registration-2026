@@ -48,7 +48,7 @@ function MatchRow({ row, t }) {
 
   return (
     <li>
-      <Link href={`/match/${row.matchId}`} className="grid gap-2 px-4 py-3 transition hover:bg-green/[0.04] sm:grid-cols-[1.2fr_1fr_1fr] sm:items-center">
+      <Link href={`/match/${row.matchId}`} prefetch={false} className="grid gap-2 px-4 py-3 transition hover:bg-green/[0.04] sm:grid-cols-[1.2fr_1fr_1fr] sm:items-center">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-bold text-ink">
             {t("player.vs", { team: row.opponent })}

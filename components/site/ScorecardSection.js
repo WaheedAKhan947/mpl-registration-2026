@@ -140,6 +140,7 @@ function MatchCard({ match }) {
   return (
     <Link
       href={`/match/${match.id}`}
+      prefetch={false}
       className="group block overflow-hidden rounded-xl border border-white/10 bg-white/[0.06] shadow-[0_18px_44px_rgba(0,0,0,0.28)] transition hover:-translate-y-0.5 hover:border-gold/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
