@@ -301,3 +301,24 @@ The remaining admin routes and all POST routes run only on a user action. `POST 
 - `lib/exportZip.js`: 4
 - `lib/pdf.js`: 64
 
+## Phase 1 status (2026-12-15)
+
+Done on branch `perf/vercel-cpu`, not deployed yet. Covers causes 1 to 7 and 9 above, plus the two small Phase 2 items (reused photo links, CNIC and receipt links signed on demand).
+
+| Measured on a local production build | Before | After |
+| --- | --- | --- |
+| API calls in one homepage visit | 10, plus 1 for a ball-by-ball scored match | 7, plus 1 |
+| Prefetches of match and player pages | 1 per visible link | 0 |
+| Homepage polling once today's match is over | 6.5 per minute | 0 in 65 seconds (one every 5 minutes) |
+| Overlay on a finished match | 1 every 2 s | 1 every 5 s, then every 30 s |
+| Links signed when the admin dashboard opens | 4 per MPL player, 2 per MFC player | 1 per player, reused for an hour |
+
+Most of the remaining public calls should be answered by the CDN. That can only be confirmed in production: request each public route twice with `curl -sI` and look for `x-vercel-cache: HIT` or `STALE`.
+
+Differences from the brief, and why:
+
+- **Sponsors, management and ambassadors are cached for 60 s, not 600 s**, so admin edits still appear within about two minutes.
+- **Live scores still refresh every 5 seconds.** Slowing them to 30 seconds would make live scoring worse; the CDN answers most of these requests when several people watch.
+- **No new database indexes.** With about 140 players they would not reduce Vercel CPU.
+
+Not done: cause 8 (cold starts). Measure first.
