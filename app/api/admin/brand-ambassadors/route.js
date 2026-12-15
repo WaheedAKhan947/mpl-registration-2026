@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { SESSION_COOKIE_NAME } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import BrandAmbassador, { MAX_AMBASSADOR_IMAGES } from "@/models/BrandAmbassador";
-import { parseUploadedFile, buildAssetKey, uploadBufferToR2, deleteFileFromR2, getSignedFileUrl } from "@/lib/r2";
+import { parseUploadedFile, buildAssetKey, uploadBufferToR2, deleteFileFromR2, getPhotoUrl } from "@/lib/r2";
 
 // Images are sent one per request (a new ambassador is created with its
 // first image, then the rest are added with `addImage`) so no single JSON
@@ -25,7 +25,7 @@ async function toAdminShape(ambassador) {
     detailsUr: ambassador.detailsUr || "",
     order: ambassador.order || 0,
     images: await Promise.all(
-      (ambassador.images || []).map(async (key) => ({ key, url: await getSignedFileUrl(key) }))
+      (ambassador.images || []).map(async (key) => ({ key, url: await getPhotoUrl(key) }))
     ),
   };
 }

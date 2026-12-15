@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import BrandAmbassador from "@/models/BrandAmbassador";
-import { getSignedFileUrl } from "@/lib/r2";
+import { getPhotoUrl } from "@/lib/r2";
 import { publicCache } from "@/lib/cacheHeaders";
 import { withRouteTiming } from "@/lib/routeTiming";
 
@@ -19,7 +19,7 @@ async function handleGet() {
       name: ambassador.name,
       details: ambassador.details,
       detailsUr: ambassador.detailsUr || "",
-      images: await Promise.all(ambassador.images.map((key) => getSignedFileUrl(key))),
+      images: await Promise.all(ambassador.images.map((key) => getPhotoUrl(key))),
     }))
   );
 

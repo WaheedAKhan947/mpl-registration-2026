@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Sponsor from "@/models/Sponsor";
-import { getSignedFileUrl } from "@/lib/r2";
+import { getPhotoUrl } from "@/lib/r2";
 import { ensureSponsorCategories, sortSponsorsByTier } from "@/lib/sponsors";
 import { publicCache } from "@/lib/cacheHeaders";
 import { withRouteTiming } from "@/lib/routeTiming";
@@ -21,8 +21,8 @@ async function handleGet() {
       category: sponsor.category,
       details: sponsor.details || "",
       detailsUr: sponsor.detailsUr || "",
-      logo: await getSignedFileUrl(sponsor.logo),
-      images: await Promise.all((sponsor.images || []).map((key) => getSignedFileUrl(key))),
+      logo: await getPhotoUrl(sponsor.logo),
+      images: await Promise.all((sponsor.images || []).map((key) => getPhotoUrl(key))),
     }))
   );
 

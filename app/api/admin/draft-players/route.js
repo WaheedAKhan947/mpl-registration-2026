@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { SESSION_COOKIE_NAME } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import Registration from "@/models/Registration";
-import { getSignedFileUrl } from "@/lib/r2";
+import { getPhotoUrl } from "@/lib/r2";
 import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
@@ -48,8 +48,8 @@ async function handleGet(request) {
       verified: Boolean(r.verified),
       preferredTeam: r.preferredTeam || "",
       allocatedTeam: r.allocatedTeam || "",
-      // Signed for 1 hour; null when the player never uploaded a photo.
-      photo: r.profilePicture ? await getSignedFileUrl(r.profilePicture) : null,
+      // Works for at least 1 hour; null when the player never uploaded a photo.
+      photo: r.profilePicture ? await getPhotoUrl(r.profilePicture) : null,
     }))
   );
 

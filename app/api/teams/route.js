@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Team from "@/models/Team";
 import Registration from "@/models/Registration";
-import { getSignedFileUrl } from "@/lib/r2";
+import { getPhotoUrl } from "@/lib/r2";
 import { ROSTER_TEAMS } from "@/lib/siteData";
 import { publicCache } from "@/lib/cacheHeaders";
 import { withRouteTiming } from "@/lib/routeTiming";
@@ -32,7 +32,7 @@ async function handleGet(request) {
       playingRole: player.playingRole,
       battingStyle: player.battingStyle,
       bowlingStyle: player.bowlingStyle,
-      profilePicture: await getSignedFileUrl(player.profilePicture),
+      profilePicture: await getPhotoUrl(player.profilePicture),
       isCaptain: player._id.toString() === captainId,
       isViceCaptain: player._id.toString() === viceCaptainId,
     }))

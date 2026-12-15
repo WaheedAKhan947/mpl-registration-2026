@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import Registration from "@/models/Registration";
 import PlayerMatchStats from "@/models/PlayerMatchStats";
-import { getSignedFileUrl } from "@/lib/r2";
+import { getPhotoUrl } from "@/lib/r2";
 import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +22,8 @@ async function handleGet(_request, { params }) {
   if (!visible || !player.profilePicture) {
     return new NextResponse(null, { status: 404, headers: { "Cache-Control": "public, s-maxage=300" } });
   }
-  const url = await getSignedFileUrl(player.profilePicture);
-  // Signed links last an hour; cache the redirect well inside that.
+  const url = await getPhotoUrl(player.profilePicture);
+  // Signed links work for at least an hour; cache the redirect well inside that.
   return NextResponse.redirect(url, { status: 302, headers: { "Cache-Control": "public, max-age=600, s-maxage=600" } });
 }
 

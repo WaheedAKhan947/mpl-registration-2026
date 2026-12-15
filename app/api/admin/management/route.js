@@ -5,7 +5,7 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import ManagementMember from "@/models/ManagementMember";
 import { ensureManagementSeeded } from "@/lib/management";
-import { parseUploadedFile, buildAssetKey, uploadBufferToR2, deleteFileFromR2, getSignedFileUrl } from "@/lib/r2";
+import { parseUploadedFile, buildAssetKey, uploadBufferToR2, deleteFileFromR2, getPhotoUrl } from "@/lib/r2";
 
 async function requireAuth() {
   const token = cookies().get(SESSION_COOKIE_NAME)?.value;
@@ -21,7 +21,7 @@ async function toPublicShape(member) {
     copy: member.copy,
     copyUr: member.copyUr || "",
     order: member.order || 0,
-    photo: await getSignedFileUrl(member.photo),
+    photo: await getPhotoUrl(member.photo),
   };
 }
 

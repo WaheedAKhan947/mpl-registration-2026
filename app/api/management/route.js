@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import ManagementMember from "@/models/ManagementMember";
 import { ensureManagementSeeded } from "@/lib/management";
-import { getSignedFileUrl } from "@/lib/r2";
+import { getPhotoUrl } from "@/lib/r2";
 import { publicCache } from "@/lib/cacheHeaders";
 import { withRouteTiming } from "@/lib/routeTiming";
 
@@ -21,7 +21,7 @@ async function handleGet() {
       roleUr: member.roleUr || "",
       copy: member.copy,
       copyUr: member.copyUr || "",
-      photo: await getSignedFileUrl(member.photo),
+      photo: await getPhotoUrl(member.photo),
     }))
   );
 

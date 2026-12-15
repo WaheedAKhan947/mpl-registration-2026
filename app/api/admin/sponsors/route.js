@@ -6,7 +6,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import Sponsor, { MAX_SPONSOR_IMAGES } from "@/models/Sponsor";
 import { ensureSponsorCategories, sortSponsorsByTier } from "@/lib/sponsors";
 import { normalizeSponsorTier, DEFAULT_SPONSOR_TIER } from "@/lib/sponsorTiers";
-import { parseUploadedFile, buildAssetKey, uploadBufferToR2, deleteFileFromR2, getSignedFileUrl } from "@/lib/r2";
+import { parseUploadedFile, buildAssetKey, uploadBufferToR2, deleteFileFromR2, getPhotoUrl } from "@/lib/r2";
 
 // Album images are sent one per request (`addImage`) so no single JSON body
 // carries more than one base64 file.
@@ -44,9 +44,9 @@ export async function GET() {
       category: sponsor.category,
       details: sponsor.details || "",
       detailsUr: sponsor.detailsUr || "",
-      logo: await getSignedFileUrl(sponsor.logo),
+      logo: await getPhotoUrl(sponsor.logo),
       images: await Promise.all(
-        (sponsor.images || []).map(async (key) => ({ key, url: await getSignedFileUrl(key) }))
+        (sponsor.images || []).map(async (key) => ({ key, url: await getPhotoUrl(key) }))
       ),
     }))
   );
