@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { EFFECT_KEYS, fitCanvas, parseOverlayParams } from "../lib/overlay/params.js";
-import { nextPollDelay, pickSnapshot, pushSnapshot, snapshotKey } from "../lib/overlay/feed.js";
+import { basePollMs, nextPollDelay, pickSnapshot, pushSnapshot, snapshotKey } from "../lib/overlay/feed.js";
 import { enqueue, eventsToPlay, isFresh, markSeen } from "../lib/overlay/effects.js";
 import { isHatTrick, newBatterEvents, overlayEvents } from "../lib/overlay/events.js";
 
@@ -408,5 +408,25 @@ describe("highlights log", async () => {
     assert.equal(lines[1], "0:00:10,10:00:20,1,0.1,Four,Sudais · off Hamza,4/0");
     assert.equal(lines[2], '0:04:50,10:05:00,1,1.1,Wicket,"Sudais · c Imran, b Hamza · 6 (3)",9/1');
     assert.equal(lines[3], ",,1,5.2,Fifty,Babar · 52 (30),");
+  });
+});
+
+describe("overlay polling speed", () => {
+  const live = { match: { scoringStatus: "in_progress" } };
+  const done = { match: { scoringStatus: "completed" } };
+  const MIN = 60 * 1000;
+  test("full speed during play, slower before and after", () => {
+    assert.equal(basePollMs(2000, { data: live, unchangedMs: 0 }), 2000);
+    assert.equal(basePollMs(2000, { data: live, unchangedMs: 30 * MIN }), 2000);
+    assert.equal(basePollMs(2000, { data: done, unchangedMs: 0 }), 5000);
+    assert.equal(basePollMs(8000, { data: done, unchangedMs: 0 }), 8000, "never faster than the URL asks for");
+  });
+  test("left open with nothing happening it drops to 30 seconds", () => {
+    assert.equal(basePollMs(2000, { data: done, unchangedMs: 15 * MIN }), 30000);
+    assert.equal(basePollMs(2000, { data: live, unchangedMs: 60 * MIN }), 30000);
+    assert.equal(basePollMs(2000, { data: null, unchangedMs: 15 * MIN }), 30000);
+  });
+  test("a failure never speeds up an idle overlay", () => {
+    assert.equal(nextPollDelay(30000, 2), 30000);
   });
 });
