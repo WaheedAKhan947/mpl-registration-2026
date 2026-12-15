@@ -7,12 +7,14 @@ import { flushSync } from "react-dom";
 import { teamLogo } from "@/lib/matches";
 import { teamStyle } from "@/lib/overlay/teams";
 
-// "Download match summary": a 1080x1920 result graphic for social media,
+// "Download match summary": a landscape (16:9) result graphic for social media,
 // built from the match's ball-by-ball scorecard (GET /api/matches/[id]/scorecard).
 // Shown to owners, admins and scorers once a match is finished.
+// Laid out at 1280x720 and exported at 1.5x, so the PNG is 1920x1080.
 
-const W = 1080;
-const H = 1920;
+const W = 1280;
+const H = 720;
+const EXPORT_SCALE = 1.5;
 const GOLD = "#f4b63d";
 const SEASON = "Season 2";
 
@@ -67,6 +69,30 @@ function topBowlers(inn, n = 3) {
     .slice(0, n);
 }
 
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : word.endsWith("x") ? "es" : "s"}`;
+
+// The player-of-the-match pill. Uses the admin's pick (and their performance
+// text when given, e.g. "61 (28) · 7 sixes · 1 catch"); otherwise falls back
+// to the top scorer, labelled as such.
+function starOf(match, batters, bowlers, topScorer) {
+  const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const picked = (match.manOfTheMatch?.name || "").trim();
+  const name = picked || topScorer?.name || "";
+  if (!name) return null;
+
+  let detail = picked ? (match.manOfTheMatch?.performance || "").trim() : "";
+  if (!detail) {
+    const bat = batters.find((b) => same(b.name, name));
+    const bowl = bowlers.find((b) => same(b.name, name) && b.wickets > 0);
+    detail = [
+      bat && (bat.balls > 0 || bat.runs > 0) ? `${bat.runs}${bat.out ? "" : "*"} (${bat.balls})` : "",
+      bat?.sixes ? plural(bat.sixes, "six") : "",
+      bowl ? `${bowl.wickets}/${bowl.runs}` : "",
+    ].filter(Boolean).join(" · ");
+  }
+  return { label: picked ? "PLAYER OF THE MATCH" : "TOP SCORER", name, detail };
+}
+
 // Everything the graphic shows, from the scorecard.
 export function summaryFromScorecard(card) {
   const { match, situation } = card;
@@ -95,6 +121,7 @@ export function summaryFromScorecard(card) {
   }
 
   return {
+    star: starOf(match, allBatters, allBowlers, topScorer),
     matchNumber: match.matchNumber,
     format: match.overs ? `T${match.overs}` : "",
     teams: [match.teamA, match.teamB].map((name) => ({ name, innings: scoreOf(name) })),
@@ -107,128 +134,126 @@ export function summaryFromScorecard(card) {
   };
 }
 
-function TeamBlock({ team, logo, winner }) {
-  const style = teamStyle(team.name);
-  const inn = team.innings;
+function Logo({ src, color, size = 104 }) {
   return (
-    <div style={{ width: 380, display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-      <div
-        style={{
-          width: 196,
-          height: 196,
-          borderRadius: "50%",
-          display: "grid",
-          placeItems: "center",
-          background: "radial-gradient(circle, rgba(0,0,0,0.85) 55%, rgba(0,0,0,0.6) 100%)",
-          boxShadow: `0 0 0 8px ${style.color}, 0 0 60px 10px ${style.color}99`,
-        }}
-      >
-        {logo ? <img src={logo} alt="" width={160} height={160} style={{ width: 160, height: 160, objectFit: "contain" }} /> : null}
-      </div>
-      <div className="font-display" style={{ marginTop: 10, fontSize: 42, letterSpacing: "0.04em", color: winner ? GOLD : "#fff", textAlign: "center", lineHeight: 1.05 }}>
-        {team.name.toUpperCase()}
-      </div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-        <span className="font-display" style={{ fontSize: 68, lineHeight: 1, color: "#fff" }}>
-          {inn ? `${inn.runs}/${inn.wickets}` : "–"}
-        </span>
-        {inn ? <span style={{ fontSize: 28, fontWeight: 800, color: "rgba(255,255,255,0.75)" }}>({cleanOvers(inn.overs)} ov)</span> : null}
-      </div>
-      {winner ? (
-        <span style={{ marginTop: 2, background: GOLD, color: "#1b1405", fontWeight: 900, fontSize: 20, letterSpacing: "0.16em", padding: "6px 18px", borderRadius: 999 }}>
-          WINNER
-        </span>
-      ) : (
-        <span style={{ height: 34 }} />
-      )}
+    <div
+      style={{
+        width: size,
+        height: size,
+        flexShrink: 0,
+        borderRadius: "50%",
+        display: "grid",
+        placeItems: "center",
+        background: "radial-gradient(circle, rgba(0,0,0,0.9) 55%, rgba(0,0,0,0.65) 100%)",
+        boxShadow: `0 0 0 5px ${color}, 0 0 34px 6px ${color}99`,
+      }}
+    >
+      {src ? <img src={src} alt="" width={size - 18} height={size - 18} style={{ width: size - 18, height: size - 18, objectFit: "contain" }} /> : null}
     </div>
   );
 }
 
-function InningsCard({ inn }) {
-  const bat = teamStyle(inn.battingTeam);
-  const bowl = teamStyle(inn.bowlingTeam);
-  const batters = topBatters(inn);
-  const bowlers = topBowlers(inn);
-  const rows = Math.max(batters.length, bowlers.length, 1);
-  const label = { fontSize: 19, fontWeight: 900, letterSpacing: "0.16em", color: GOLD };
+// Name and score beside the logo; the right-hand team is mirrored.
+function TeamHeader({ team, logo, winner, align }) {
+  const style = teamStyle(team.name);
+  const inn = team.innings;
+  const right = align === "right";
   return (
-    <div style={{ borderRadius: 22, overflow: "hidden", background: "rgba(6,20,14,0.72)", border: "2px solid rgba(255,255,255,0.08)" }}>
+    <div style={{ display: "flex", flexDirection: right ? "row-reverse" : "row", alignItems: "center", gap: 18 }}>
+      <Logo src={logo} color={style.color} />
+      <div style={{ display: "flex", flexDirection: "column", alignItems: right ? "flex-end" : "flex-start", minWidth: 0 }}>
+        <div
+          className="font-display"
+          style={{ fontSize: 34, letterSpacing: "0.03em", lineHeight: 1, color: winner ? GOLD : "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 400 }}
+        >
+          {team.name.toUpperCase()}
+        </div>
+        <div style={{ marginTop: 4, display: "flex", flexDirection: right ? "row-reverse" : "row", alignItems: "baseline", gap: 10 }}>
+          <span className="font-display" style={{ fontSize: 60, lineHeight: 1, color: "#fff" }}>
+            {inn ? `${inn.runs}/${inn.wickets}` : "–"}
+          </span>
+          {inn ? <span style={{ fontSize: 19, fontWeight: 800, color: "rgba(255,255,255,0.75)" }}>({cleanOvers(inn.overs)} ov)</span> : null}
+          {winner ? (
+            <span style={{ alignSelf: "center", background: GOLD, color: "#1b1405", fontWeight: 900, fontSize: 12, letterSpacing: "0.16em", padding: "4px 12px", borderRadius: 999 }}>
+              WINNER
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionBar({ title, right, color }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        padding: "7px 16px",
+        fontSize: 11,
+        fontWeight: 900,
+        letterSpacing: "0.18em",
+        color: "rgba(255,255,255,0.9)",
+        background: `linear-gradient(90deg, ${color} 0%, ${color}66 45%, ${color}cc 100%)`,
+      }}
+    >
+      <span>{title}</span>
+      <span>{right}</span>
+    </div>
+  );
+}
+
+function StatRows({ list, render }) {
+  const rows = Math.max(list.length, 3);
+  return Array.from({ length: rows }).map((_, i) => {
+    const item = list[i];
+    const [main, sub] = item ? render(item) : ["", ""];
+    return (
       <div
+        key={i}
         style={{
           display: "flex",
           justifyContent: "space-between",
-          alignItems: "center",
-          padding: "12px 28px",
-          background: `linear-gradient(90deg, ${bat.color} 0%, ${bat.color}cc 35%, rgba(6,20,14,0) 75%)`,
+          alignItems: "baseline",
+          padding: "0 16px",
+          height: 35,
+          lineHeight: "35px",
+          borderTop: i ? "1px solid rgba(255,255,255,0.08)" : "none",
+          fontSize: 17,
+          fontWeight: 800,
+          color: "#fff",
         }}
       >
-        <span className="font-display" style={{ fontSize: 36, letterSpacing: "0.05em", color: "#fff" }}>
-          {bat.label} INNINGS
-        </span>
-        <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: "0.06em", color: "#fff" }}>
-          {inn.runs}/{inn.wickets} · {cleanOvers(inn.overs)} OV
-        </span>
+        <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 360 }}>{item ? titleCase(item.name) : ""}</span>
+        {item ? (
+          <span style={{ whiteSpace: "nowrap" }}>
+            <span style={{ color: i === 0 ? GOLD : "#fff", fontWeight: 900 }}>{main}</span>{" "}
+            <span style={{ fontSize: 14, color: "rgba(255,255,255,0.6)" }}>{sub}</span>
+          </span>
+        ) : null}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
-        {[
-          { title: "BATTING", right: "R (B)", list: batters, render: (b) => [`${b.runs}${b.out ? "" : "*"}`, `(${b.balls})`] },
-          { title: `${bowl.label} BOWLING`, right: "W/R (O)", list: bowlers, render: (b) => [`${b.wickets}/${b.runs}`, `(${String(b.overs).replace(/\.0$/, "")})`] },
-        ].map((col, c) => (
-          <div key={col.title} style={{ padding: "10px 28px 12px", borderLeft: c ? "2px solid rgba(255,255,255,0.08)" : "none" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", ...label }}>
-              <span>{col.title}</span>
-              <span>{col.right}</span>
-            </div>
-            {Array.from({ length: rows }).map((_, i) => {
-              const item = col.list[i];
-              const [main, sub] = item ? col.render(item) : ["", ""];
-              return (
-                <div
-                  key={i}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "baseline",
-                    padding: "8px 0",
-                    borderTop: i ? "1px solid rgba(255,255,255,0.08)" : "none",
-                    fontSize: 27,
-                    fontWeight: 800,
-                    color: "#fff",
-                    minHeight: 32,
-                  }}
-                >
-                  <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 300 }}>{item ? titleCase(item.name) : ""}</span>
-                  {item ? (
-                    <span style={{ whiteSpace: "nowrap" }}>
-                      <span style={{ color: i === 0 ? GOLD : "#fff", fontWeight: 900 }}>{main}</span>{" "}
-                      <span style={{ fontSize: 22, color: "rgba(255,255,255,0.6)" }}>{sub}</span>
-                    </span>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+    );
+  });
 }
 
-function Highlight({ tag, label, children }) {
+// One team's panel: its top batters, then its top bowlers.
+function TeamPanel({ team, innings }) {
+  const style = teamStyle(team.name);
+  const batting = innings.find((i) => i.battingTeam === team.name);
+  const bowling = innings.find((i) => i.bowlingTeam === team.name);
   return (
-    <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 18, padding: "14px 22px", borderRadius: 18, background: "rgba(6,20,14,0.72)", border: `2px solid ${GOLD}55` }}>
-      <span style={{ width: 60, height: 60, borderRadius: "50%", background: GOLD, color: "#1b1405", display: "grid", placeItems: "center", fontWeight: 900, fontSize: 22, flexShrink: 0 }}>{tag}</span>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 17, fontWeight: 900, letterSpacing: "0.16em", color: GOLD }}>{label}</div>
-        <div style={{ fontSize: 26, fontWeight: 800, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{children}</div>
-      </div>
+    <div style={{ flex: 1, borderRadius: 12, overflow: "hidden", background: "rgba(6,20,14,0.72)", border: "1px solid rgba(255,255,255,0.1)" }}>
+      <SectionBar title="BATTING" right="R (B)" color={style.color} />
+      <StatRows list={topBatters(batting)} render={(b) => [`${b.runs}${b.out ? "" : "*"}`, `(${b.balls})`]} />
+      <SectionBar title="BOWLING" right="W/R (O)" color={style.color} />
+      <StatRows list={topBowlers(bowling)} render={(b) => [`${b.wickets}/${b.runs}`, `(${String(b.overs).replace(/\.0$/, "")})`]} />
     </div>
   );
 }
 
 export function SummaryGraphic({ summary, images }) {
-  const { teams, innings, topScorer, bestBowler } = summary;
+  const { teams, innings, star } = summary;
   return (
     <div
       style={{
@@ -238,105 +263,100 @@ export function SummaryGraphic({ summary, images }) {
         overflow: "hidden",
         color: "#fff",
         fontFamily: "inherit",
-        background: "radial-gradient(ellipse at 50% 30%, #12683c 0%, #0b4a2b 45%, #062b19 100%)",
+        background: "radial-gradient(ellipse at 50% 35%, #12683c 0%, #0b4a2b 50%, #062b19 100%)",
       }}
     >
       {/* Stadium light beams and lamps. */}
-      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0) 30%), linear-gradient(245deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0) 30%)" }} />
-      {[70, W - 70].map((x) => (
-        <span key={x} style={{ position: "absolute", top: 22, left: x - 14, width: 28, height: 28, borderRadius: "50%", background: "#fff", boxShadow: "0 0 40px 14px rgba(255,255,255,0.55)" }} />
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(120deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 32%), linear-gradient(240deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 32%)" }} />
+      {[60, W - 60].map((x) => (
+        <span key={x} style={{ position: "absolute", top: 14, left: x - 6, width: 12, height: 12, borderRadius: "50%", background: "#fff", boxShadow: "0 0 26px 10px rgba(255,255,255,0.55)" }} />
       ))}
-      <div style={{ position: "absolute", inset: 18, border: `2px solid ${GOLD}55`, borderRadius: 28 }} />
+      <div style={{ position: "absolute", inset: 12, border: `1px solid ${GOLD}55`, borderRadius: 18 }} />
 
-      <div style={{ position: "relative", padding: "70px 60px 0", display: "flex", flexDirection: "column", height: "100%", boxSizing: "border-box" }}>
+      <div style={{ position: "relative", padding: "24px 46px 0", display: "flex", flexDirection: "column", height: "100%", boxSizing: "border-box" }}>
         {/* Header */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 26 }}>
-          {images.crest ? <img src={images.crest} alt="" width={110} height={110} style={{ width: 110, height: 110, objectFit: "contain" }} /> : null}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 16 }}>
+          {images.crest ? <img src={images.crest} alt="" width={64} height={64} style={{ width: 64, height: 64, objectFit: "contain" }} /> : null}
           <div>
-            <div className="font-display" style={{ fontSize: 56, letterSpacing: "0.04em", lineHeight: 1 }}>
-              MANERI PREMIER LEAGUE
+            <div className="font-display" style={{ fontSize: 36, letterSpacing: "0.03em", lineHeight: 1 }}>
+              MANERI PREMIER LEAGUE · MATCH SUMMARY
             </div>
-            <div style={{ display: "inline-block", marginTop: 12, background: GOLD, color: "#1b1405", fontWeight: 900, fontSize: 24, letterSpacing: "0.14em", padding: "8px 22px", borderRadius: 999 }}>
+            <div style={{ display: "inline-block", marginTop: 6, background: GOLD, color: "#1b1405", fontWeight: 900, fontSize: 13, letterSpacing: "0.14em", padding: "4px 14px", borderRadius: 999 }}>
               {[SEASON.toUpperCase(), summary.matchNumber ? `MATCH ${summary.matchNumber}` : "", summary.format].filter(Boolean).join(" · ")}
             </div>
           </div>
         </div>
 
         {/* Teams */}
-        <div style={{ marginTop: 44, display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-          <TeamBlock team={teams[0]} logo={images[teams[0].name]} winner={summary.winner === teams[0].name} />
-          <div style={{ marginTop: 50, width: 110, height: 110, borderRadius: "50%", background: `radial-gradient(circle, #ffd56b, ${GOLD})`, display: "grid", placeItems: "center", boxShadow: `0 0 40px ${GOLD}88` }}>
-            <span className="font-display" style={{ fontSize: 54, color: "#1b1405", fontStyle: "italic" }}>
+        <div style={{ marginTop: 18, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <TeamHeader team={teams[0]} logo={images[teams[0].name]} winner={summary.winner === teams[0].name} align="left" />
+          <TeamHeader team={teams[1]} logo={images[teams[1].name]} winner={summary.winner === teams[1].name} align="right" />
+        </div>
+
+        {/* Panels with the VS badge between them */}
+        <div style={{ marginTop: 16, position: "relative", display: "flex", gap: 96 }}>
+          <TeamPanel team={teams[0]} innings={innings} />
+          <TeamPanel team={teams[1]} innings={innings} />
+          <div
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: 20,
+              transform: "translateX(-50%)",
+              width: 80,
+              height: 80,
+              borderRadius: "50%",
+              background: `radial-gradient(circle, #ffd56b, ${GOLD})`,
+              display: "grid",
+              placeItems: "center",
+              boxShadow: `0 0 30px ${GOLD}88`,
+            }}
+          >
+            <span className="font-display" style={{ fontSize: 38, color: "#1b1405", fontStyle: "italic" }}>
               VS
             </span>
           </div>
-          <TeamBlock team={teams[1]} logo={images[teams[1].name]} winner={summary.winner === teams[1].name} />
         </div>
 
-        {/* Ribbon */}
-        <div style={{ marginTop: 26, display: "flex", justifyContent: "center" }}>
-          <div
-            className="font-display"
-            style={{
-              width: "100%",
-              textAlign: "center",
-              padding: "12px 0",
-              fontSize: 46,
-              letterSpacing: "0.12em",
-              background: "linear-gradient(90deg, rgba(200,30,30,0) 0%, #c8201e 18%, #e8352e 50%, #c8201e 82%, rgba(200,30,30,0) 100%)",
-            }}
-          >
-            MATCH SUMMARY
+        {/* Player of the match (or top scorer when none was picked) */}
+        {star ? (
+          <div style={{ marginTop: 14, display: "flex", justifyContent: "center" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "8px 26px 8px 10px", borderRadius: 999, background: "rgba(6,20,14,0.75)", border: `2px solid ${GOLD}99` }}>
+              <span style={{ width: 38, height: 38, borderRadius: "50%", background: GOLD, color: "#1b1405", display: "grid", placeItems: "center", fontSize: 20, fontWeight: 900 }}>★</span>
+              <div>
+                <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.18em", color: GOLD }}>{star.label}</div>
+                <div style={{ fontSize: 19, fontWeight: 900, color: "#fff", whiteSpace: "nowrap" }}>
+                  {titleCase(star.name)}
+                  {star.detail ? <span style={{ fontSize: 15, fontWeight: 700, color: "rgba(255,255,255,0.75)" }}> {star.detail}</span> : null}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-
-        {/* Innings */}
-        <div style={{ marginTop: 26, display: "flex", flexDirection: "column", gap: 22 }}>
-          {innings.map((inn) => (
-            <InningsCard key={inn.number} inn={inn} />
-          ))}
-        </div>
-
-        {/* Highlights */}
-        <div style={{ marginTop: 22, display: "flex", gap: 24 }}>
-          {topScorer ? (
-            <Highlight tag="TS" label="TOP SCORER">
-              {titleCase(topScorer.name)} {topScorer.runs}
-              <span style={{ fontSize: 22, color: "rgba(255,255,255,0.65)" }}>
-                {" "}({topScorer.balls}){topScorer.sixes ? ` · ${topScorer.sixes} six${topScorer.sixes === 1 ? "" : "es"}` : ""}
-              </span>
-            </Highlight>
-          ) : null}
-          {bestBowler ? (
-            <Highlight tag="BB" label="BEST BOWLING">
-              {titleCase(bestBowler.name)} {bestBowler.wickets}/{bestBowler.runs}
-              <span style={{ fontSize: 22, color: "rgba(255,255,255,0.65)" }}>
-                {" "}({String(bestBowler.overs).replace(/\.0$/, "")} {bestBowler.overs === "1.0" ? "over" : "overs"})
-              </span>
-            </Highlight>
-          ) : null}
-        </div>
+        ) : null}
 
         {/* Result */}
-        <div style={{ marginTop: "auto", marginBottom: 46 }}>
-          <div
-            style={{
-              clipPath: "polygon(4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%, 0 50%)",
-              background: "linear-gradient(180deg, #ffd56b 0%, #f4b63d 55%, #d99a1f 100%)",
-              color: "#1b1405",
-              textAlign: "center",
-              padding: "24px 60px",
-            }}
-          >
-            <div className="font-display" style={{ fontSize: summary.headline.length > 34 ? 42 : summary.headline.length > 24 ? 50 : 60, letterSpacing: "0.03em", lineHeight: 1.05 }}>
-              {summary.headline.toUpperCase()}
+        <div style={{ marginTop: "auto", marginBottom: 20 }}>
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <div
+              style={{
+                width: 800,
+                clipPath: "polygon(4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%, 0 50%)",
+                background: "linear-gradient(180deg, #ffd56b 0%, #f4b63d 55%, #d99a1f 100%)",
+                color: "#1b1405",
+                textAlign: "center",
+                padding: "14px 60px",
+              }}
+            >
+              <div className="font-display" style={{ fontSize: summary.headline.length > 34 ? 30 : 38, letterSpacing: "0.03em", lineHeight: 1.05 }}>
+                {summary.headline.toUpperCase()}
+              </div>
+              {summary.subline ? (
+                <div style={{ marginTop: 6, fontSize: 13, fontWeight: 900, letterSpacing: "0.2em" }}>{summary.subline.toUpperCase()}</div>
+              ) : null}
             </div>
-            {summary.subline ? (
-              <div style={{ marginTop: 10, fontSize: 24, fontWeight: 900, letterSpacing: "0.2em" }}>{summary.subline.toUpperCase()}</div>
-            ) : null}
           </div>
-          <div style={{ marginTop: 24, textAlign: "center", fontSize: 26, fontWeight: 900, letterSpacing: "0.18em", color: GOLD }}>
-            MPLSWABI.COM <span style={{ color: "#fff" }}>· #MPLSEASON2</span>
+          <div style={{ marginTop: 12, textAlign: "center", fontSize: 14, fontWeight: 900, letterSpacing: "0.18em", color: GOLD }}>
+            MPLSWABI.COM <span style={{ color: "#fff" }}>· #MPLSeason2</span>
           </div>
         </div>
       </div>
@@ -367,7 +387,7 @@ export default function MatchSummaryButton({ matchId, matchNumber, className = "
       flushSync(() => setGraphic({ summary, images }));
       await waitForImages(ref.current);
       const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(ref.current, { width: W, height: H, pixelRatio: 1 });
+      const dataUrl = await toPng(ref.current, { width: W, height: H, pixelRatio: EXPORT_SCALE });
       const link = document.createElement("a");
       link.href = dataUrl;
       link.download = `mpl-match-${matchNumber || summary.matchNumber || "summary"}-result.png`;
