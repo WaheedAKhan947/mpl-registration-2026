@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { loadPublicMatch } from "@/lib/publicMatch";
 import { buildOverlayPayload } from "@/lib/overlayServer";
+import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 // per second per match.
 const HEADERS = { "Cache-Control": "public, max-age=0, s-maxage=1, stale-while-revalidate=2" };
 
-export async function GET(_request, { params }) {
+async function handleGet(_request, { params }) {
   await connectToDatabase();
   const data = await loadPublicMatch(params.id);
   if (!data) {
@@ -21,3 +22,5 @@ export async function GET(_request, { params }) {
   }
   return NextResponse.json(await buildOverlayPayload(data), { headers: HEADERS });
 }
+
+export const GET = withRouteTiming("GET /api/matches/[id]/overlay", handleGet);

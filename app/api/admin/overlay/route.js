@@ -7,6 +7,7 @@ import { getScoringSession, canScoreMatch } from "@/lib/scoringServer";
 import { buildSquads, loadPublicMatch } from "@/lib/publicMatch";
 import { findLastHighlight } from "@/lib/overlayServer";
 import { CONTROL_PANELS, CONTROL_SCREENS, DEFAULT_CONTROL, publicControl } from "@/lib/overlay/control";
+import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,7 @@ async function snapshot(data) {
   };
 }
 
-export async function GET(request) {
+async function handleGet(request) {
   const matchId = new URL(request.url).searchParams.get("matchId");
   const { data, response } = await load(await getScoringSession(), matchId);
   if (response) return response;
@@ -120,3 +121,5 @@ export async function POST(request) {
   );
   return NextResponse.json(await snapshot(data), { headers: NO_STORE });
 }
+
+export const GET = withRouteTiming("GET /api/admin/overlay", handleGet);

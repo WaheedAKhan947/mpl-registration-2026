@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Match from "@/models/Match";
 import { serializeMatch, todayInLeagueTimeZone } from "@/lib/matches";
+import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ async function matchesOn(date) {
   return { date, matches: matches.map(serializeMatch) };
 }
 
-export async function GET() {
+async function handleGet() {
   await connectToDatabase();
   const todayDate = todayInLeagueTimeZone();
 
@@ -35,3 +36,5 @@ export async function GET() {
     { headers: { "Cache-Control": "no-store" } }
   );
 }
+
+export const GET = withRouteTiming("GET /api/matches", handleGet);

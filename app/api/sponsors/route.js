@@ -3,10 +3,11 @@ import { connectToDatabase } from "@/lib/mongodb";
 import Sponsor from "@/models/Sponsor";
 import { getSignedFileUrl } from "@/lib/r2";
 import { ensureSponsorCategories, sortSponsorsByTier } from "@/lib/sponsors";
+import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+async function handleGet() {
   await connectToDatabase();
   await ensureSponsorCategories();
   const sponsors = await Sponsor.find().sort({ createdAt: 1 }).lean();
@@ -26,3 +27,5 @@ export async function GET() {
 
   return NextResponse.json({ sponsors: data }, { headers: { "Cache-Control": "no-store" } });
 }
+
+export const GET = withRouteTiming("GET /api/sponsors", handleGet);

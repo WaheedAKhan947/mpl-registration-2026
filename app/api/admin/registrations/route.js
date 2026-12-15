@@ -7,13 +7,14 @@ import Registration from "@/models/Registration";
 import Team from "@/models/Team";
 import { getSignedFileUrl, deleteFileFromR2 } from "@/lib/r2";
 import { ROSTER_TEAMS } from "@/lib/siteData";
+import { withRouteTiming } from "@/lib/routeTiming";
 
 async function requireAuth() {
   const token = cookies().get(SESSION_COOKIE_NAME)?.value;
   return await verifyAdminSession(token);
 }
 
-export async function GET() {
+async function handleGet() {
   if (!(await requireAuth())) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
@@ -133,3 +134,5 @@ export async function DELETE(request) {
 
   return NextResponse.json({ ok: true });
 }
+
+export const GET = withRouteTiming("GET /api/admin/registrations", handleGet);

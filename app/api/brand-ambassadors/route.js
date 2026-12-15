@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import BrandAmbassador from "@/models/BrandAmbassador";
 import { getSignedFileUrl } from "@/lib/r2";
+import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+async function handleGet() {
   await connectToDatabase();
   const ambassadors = await BrandAmbassador.find({ "images.0": { $exists: true } })
     .sort({ order: 1, createdAt: 1 })
@@ -23,3 +24,5 @@ export async function GET() {
 
   return NextResponse.json({ ambassadors: data }, { headers: { "Cache-Control": "no-store" } });
 }
+
+export const GET = withRouteTiming("GET /api/brand-ambassadors", handleGet);

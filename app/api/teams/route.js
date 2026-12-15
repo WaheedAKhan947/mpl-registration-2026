@@ -4,8 +4,9 @@ import Team from "@/models/Team";
 import Registration from "@/models/Registration";
 import { getSignedFileUrl } from "@/lib/r2";
 import { ROSTER_TEAMS } from "@/lib/siteData";
+import { withRouteTiming } from "@/lib/routeTiming";
 
-export async function GET(request) {
+async function handleGet(request) {
   const name = new URL(request.url).searchParams.get("name");
   if (!ROSTER_TEAMS.includes(name)) {
     return NextResponse.json({ error: "Invalid team." }, { status: 400 });
@@ -51,3 +52,5 @@ export async function GET(request) {
     { headers: { "Cache-Control": "no-store" } }
   );
 }
+
+export const GET = withRouteTiming("GET /api/teams", handleGet);

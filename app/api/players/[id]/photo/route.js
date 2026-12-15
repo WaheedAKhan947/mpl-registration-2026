@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import Registration from "@/models/Registration";
 import PlayerMatchStats from "@/models/PlayerMatchStats";
 import { getSignedFileUrl } from "@/lib/r2";
+import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 // redirects to a short-lived signed R2 link, so the overlay feed itself never
 // changes just because a signature did. Same privacy rule as player
 // profiles: only players on a team or with recorded stats.
-export async function GET(_request, { params }) {
+async function handleGet(_request, { params }) {
   if (!mongoose.isValidObjectId(String(params.id || ""))) {
     return new NextResponse(null, { status: 404 });
   }
@@ -25,3 +26,5 @@ export async function GET(_request, { params }) {
   // Signed links last an hour; cache the redirect well inside that.
   return NextResponse.redirect(url, { status: 302, headers: { "Cache-Control": "public, max-age=600, s-maxage=600" } });
 }
+
+export const GET = withRouteTiming("GET /api/players/[id]/photo", handleGet);

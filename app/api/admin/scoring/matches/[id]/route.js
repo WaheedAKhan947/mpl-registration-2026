@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Match from "@/models/Match";
 import { getScoringSession, canScoreMatch, isObjectId, loadScoringState } from "@/lib/scoringServer";
+import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
 
 // Full scoring state for one match: squads, playing XI, innings and balls.
-export async function GET(_request, { params }) {
+async function handleGet(_request, { params }) {
   const session = await getScoringSession();
   if (!session) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
@@ -27,3 +28,5 @@ export async function GET(_request, { params }) {
   const state = await loadScoringState(params.id);
   return NextResponse.json(state, { headers: { "Cache-Control": "no-store" } });
 }
+
+export const GET = withRouteTiming("GET /api/admin/scoring/matches/[id]", handleGet);

@@ -5,6 +5,7 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import Registration from "@/models/Registration";
 import { getSignedFileUrl } from "@/lib/r2";
+import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ async function requireAuth() {
 const DRAFT_FIELDS =
   "registrationId playerName fatherName age area playingRole battingStyle bowlingStyle cricProId verified preferredTeam allocatedTeam profilePicture";
 
-export async function GET(request) {
+async function handleGet(request) {
   if (!(await requireAuth())) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
@@ -54,3 +55,5 @@ export async function GET(request) {
 
   return NextResponse.json({ players }, { headers: { "Cache-Control": "no-store" } });
 }
+
+export const GET = withRouteTiming("GET /api/admin/draft-players", handleGet);

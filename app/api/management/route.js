@@ -3,10 +3,11 @@ import { connectToDatabase } from "@/lib/mongodb";
 import ManagementMember from "@/models/ManagementMember";
 import { ensureManagementSeeded } from "@/lib/management";
 import { getSignedFileUrl } from "@/lib/r2";
+import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+async function handleGet() {
   await connectToDatabase();
   await ensureManagementSeeded();
   const members = await ManagementMember.find().sort({ order: 1, createdAt: 1 }).lean();
@@ -25,3 +26,5 @@ export async function GET() {
 
   return NextResponse.json({ members: data }, { headers: { "Cache-Control": "no-store" } });
 }
+
+export const GET = withRouteTiming("GET /api/management", handleGet);

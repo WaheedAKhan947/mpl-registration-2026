@@ -5,13 +5,14 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import FootballRegistration from "@/models/FootballRegistration";
 import { getSignedFileUrl, deleteFileFromR2 } from "@/lib/r2";
+import { withRouteTiming } from "@/lib/routeTiming";
 
 async function requireAuth() {
   const token = cookies().get(SESSION_COOKIE_NAME)?.value;
   return await verifyAdminSession(token);
 }
 
-export async function GET() {
+async function handleGet() {
   if (!(await requireAuth())) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
@@ -97,3 +98,5 @@ export async function DELETE(request) {
 
   return NextResponse.json({ ok: true });
 }
+
+export const GET = withRouteTiming("GET /api/admin/mfc-registrations", handleGet);
