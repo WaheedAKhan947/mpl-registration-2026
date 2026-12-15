@@ -5,7 +5,7 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import Registration from "@/models/Registration";
 import Team from "@/models/Team";
-import { getSignedFileUrl, deleteFileFromR2 } from "@/lib/r2";
+import { getPhotoUrl, deleteFileFromR2 } from "@/lib/r2";
 import { ROSTER_TEAMS } from "@/lib/siteData";
 import { withRouteTiming } from "@/lib/routeTiming";
 
@@ -20,7 +20,12 @@ async function handleGet() {
   }
 
   await connectToDatabase();
-  const registrations = await Registration.find().sort({ createdAt: -1 }).lean();
+  // CNIC images and the fee receipt are not listed here: their links are only
+  // signed when a player is opened (GET /api/admin/registrations/[id]/files).
+  const registrations = await Registration.find()
+    .select("-cnicFront -cnicBack -feeReceipt -cnicFrontHash -cnicBackHash -feeReceiptHash")
+    .sort({ createdAt: -1 })
+    .lean();
 
   const data = await Promise.all(
     registrations.map(async (r) => ({
@@ -41,10 +46,7 @@ async function handleGet() {
       cricProId: r.cricProId,
       notes: r.notes,
       allocatedTeam: r.allocatedTeam || "",
-      profilePicture: await getSignedFileUrl(r.profilePicture),
-      cnicFront: await getSignedFileUrl(r.cnicFront),
-      cnicBack: await getSignedFileUrl(r.cnicBack),
-      feeReceipt: await getSignedFileUrl(r.feeReceipt),
+      profilePicture: await getPhotoUrl(r.profilePicture),
     }))
   );
 

@@ -3,7 +3,7 @@
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import Avatar from "@/components/admin/Avatar";
-import { DownloadIcon } from "@/components/admin/icons";
+import RegistrationFiles from "@/components/admin/RegistrationFiles";
 
 const FIELD_ROWS = [
   ["Father's Name", "fatherName"],
@@ -86,19 +86,10 @@ export default function MFCRegistrationDetailsModal({ registration, onClose, onD
           />
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          {registration.cnicImage ? (
-            <a
-              href={registration.cnicImage}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 px-3 py-2 text-sm font-bold text-green-dark transition hover:bg-green/10"
-            >
-              <DownloadIcon className="h-4 w-4" />
-              View CNIC / B-Form Image
-            </a>
-          ) : null}
-        </div>
+        <RegistrationFiles
+          url={`/api/admin/mfc-registrations/${registration.id}/files`}
+          items={[["cnicImage", "View CNIC / B-Form Image"]]}
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink/10 pt-4">
           <Button type="button" variant="secondary" onClick={onClose}>

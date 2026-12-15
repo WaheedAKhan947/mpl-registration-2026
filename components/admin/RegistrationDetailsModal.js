@@ -5,7 +5,7 @@ import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import Avatar from "@/components/admin/Avatar";
 import Notice from "@/components/admin/Notice";
-import { DownloadIcon } from "@/components/admin/icons";
+import RegistrationFiles from "@/components/admin/RegistrationFiles";
 import { INPUT_CLASSES } from "@/components/admin/formStyles";
 import { ROSTER_TEAMS } from "@/lib/siteData";
 
@@ -139,41 +139,14 @@ export default function RegistrationDetailsModal({ registration, onClose, onDele
           />
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          {registration.cnicFront ? (
-            <a
-              href={registration.cnicFront}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 px-3 py-2 text-sm font-bold text-green-dark transition hover:bg-green/10"
-            >
-              <DownloadIcon className="h-4 w-4" />
-              View CNIC Front
-            </a>
-          ) : null}
-          {registration.cnicBack ? (
-            <a
-              href={registration.cnicBack}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 px-3 py-2 text-sm font-bold text-green-dark transition hover:bg-green/10"
-            >
-              <DownloadIcon className="h-4 w-4" />
-              View CNIC Back
-            </a>
-          ) : null}
-          {registration.feeReceipt ? (
-            <a
-              href={registration.feeReceipt}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 px-3 py-2 text-sm font-bold text-green-dark transition hover:bg-green/10"
-            >
-              <DownloadIcon className="h-4 w-4" />
-              View Fee Receipt
-            </a>
-          ) : null}
-        </div>
+        <RegistrationFiles
+          url={`/api/admin/registrations/${registration.id}/files`}
+          items={[
+            ["cnicFront", "View CNIC Front"],
+            ["cnicBack", "View CNIC Back"],
+            ["feeReceipt", "View Fee Receipt"],
+          ]}
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink/10 pt-4">
           <Button type="button" variant="secondary" onClick={onClose}>

@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { SESSION_COOKIE_NAME } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import FootballRegistration from "@/models/FootballRegistration";
-import { getSignedFileUrl, deleteFileFromR2 } from "@/lib/r2";
+import { getPhotoUrl, deleteFileFromR2 } from "@/lib/r2";
 import { withRouteTiming } from "@/lib/routeTiming";
 
 async function requireAuth() {
@@ -18,7 +18,12 @@ async function handleGet() {
   }
 
   await connectToDatabase();
-  const registrations = await FootballRegistration.find().sort({ createdAt: -1 }).lean();
+  // The CNIC / B-Form image is not listed here: its link is only signed when a
+  // player is opened (GET /api/admin/mfc-registrations/[id]/files).
+  const registrations = await FootballRegistration.find()
+    .select("-cnicImage -cnicImageHash")
+    .sort({ createdAt: -1 })
+    .lean();
 
   const data = await Promise.all(
     registrations.map(async (r) => ({
@@ -43,8 +48,7 @@ async function handleGet() {
       height: r.height,
       jerseySize: r.jerseySize,
       jerseyNumber: r.jerseyNumber,
-      photo: await getSignedFileUrl(r.photo),
-      cnicImage: await getSignedFileUrl(r.cnicImage),
+      photo: await getPhotoUrl(r.photo),
     }))
   );
 
