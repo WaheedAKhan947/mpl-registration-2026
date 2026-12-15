@@ -1,21 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatMatchDate, formatScore, shiftIsoDate, teamLogo } from "@/lib/matches";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
-// Live scores change quickly, so refresh while the page stays open and
-// visible: every 15 seconds on a match day or while a match is live,
-// otherwise every minute.
-const REFRESH_MS = 60 * 1000;
-const LIVE_REFRESH_MS = 15 * 1000;
+import { matchNotice } from "@/components/site/matchNotice";
+import useMatchesFeed from "@/components/site/useMatchesFeed";
+import { resultsVersion } from "@/lib/matchesFeed";
 
 // Fired on window when a match goes live, gets a result or is re-opened, so
-// the points table can refresh straight away.
-import { matchNotice } from "@/components/site/matchNotice";
-
+// the points table can refresh straight away. detail: the results version.
 export const RESULTS_UPDATED_EVENT = "mpl:results-updated";
 
 function getStatusBadges(t) {
@@ -208,53 +204,19 @@ function Bucket({ title, subtitle, bucket, emptyText, className = "" }) {
   );
 }
 
-// What changed on the scorecard that other sections (the points table) care
-// about: a match going live, a result being saved, or a match re-opened.
-function resultsSignature(body) {
-  return [body?.recent, body?.today, body?.upcoming]
-    .flatMap((bucket) => bucket?.matches || [])
-    .map((m) => `${m.id}:${m.status}:${m.scoringStatus}:${m.status === "live" ? "" : m.result}`)
-    .join("|");
-}
-
 export default function ScorecardSection() {
-  const [data, setData] = useState(null);
+  const data = useMatchesFeed();
   const { t } = useLanguage();
-  const lastSignature = useRef(null);
-  const matches = data ? [data.recent, data.today, data.upcoming].flatMap((bucket) => bucket?.matches || []) : [];
-  const anyLive = matches.some((m) => m.status === "live");
-  // On a match day, check often so a match going live or finishing shows quickly.
-  const busy = anyLive || Boolean(data?.today?.matches?.length);
+  const lastVersion = useRef(null);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      try {
-        const res = await fetch("/api/matches", { cache: "no-store" });
-        const body = await res.json();
-        if (cancelled || !res.ok) return;
-        setData(body);
-        const signature = resultsSignature(body);
-        if (lastSignature.current !== null && lastSignature.current !== signature) {
-          window.dispatchEvent(new Event(RESULTS_UPDATED_EVENT));
-        }
-        lastSignature.current = signature;
-      } catch {
-        // Keep showing whatever loaded last.
-      }
+    if (!data) return;
+    const version = resultsVersion(data);
+    if (lastVersion.current !== null && lastVersion.current !== version) {
+      window.dispatchEvent(new CustomEvent(RESULTS_UPDATED_EVENT, { detail: version }));
     }
-
-    load();
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") load();
-    }, busy ? LIVE_REFRESH_MS : REFRESH_MS);
-
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [busy]);
+    lastVersion.current = version;
+  }, [data]);
 
   if (!data || (!data.recent && !data.today && !data.upcoming)) return null;
 

@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { RESULTS_UPDATED_EVENT } from "@/components/site/ScorecardSection";
 
-// Standings change the moment a scored match is finished, so keep them fresh
-// while the page is open: refetch whenever the scorecard sees a result
-// change, and every 30 seconds as a fallback.
-const REFRESH_MS = 30 * 1000;
+// Standings only change when a result does, so there is no timer: refetch when
+// the scorecard sees a result change, and when the visitor returns to the tab.
+// After a change the address carries the results version, which skips the copy
+// the CDN still holds from before the result.
 
 export default function PointsTableSection() {
   const [rows, setRows] = useState([]);
@@ -16,9 +16,10 @@ export default function PointsTableSection() {
 
   useEffect(() => {
     let cancelled = false;
+    let version = "";
 
     function load() {
-      fetch("/api/points-table", { cache: "no-store" })
+      fetch(`/api/points-table${version ? `?v=${version}` : ""}`, { cache: "no-store" })
         .then((res) => res.json())
         .then((data) => {
           if (!cancelled && Array.isArray(data.rows)) setRows(data.rows);
@@ -27,17 +28,20 @@ export default function PointsTableSection() {
     }
 
     load();
-    const timer = setInterval(() => {
+    function onResults(event) {
+      version = event.detail || "";
+      load();
+    }
+    function onVisible() {
       if (document.visibilityState === "visible") load();
-    }, REFRESH_MS);
-    window.addEventListener(RESULTS_UPDATED_EVENT, load);
-    document.addEventListener("visibilitychange", load);
+    }
+    window.addEventListener(RESULTS_UPDATED_EVENT, onResults);
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
       cancelled = true;
-      clearInterval(timer);
-      window.removeEventListener(RESULTS_UPDATED_EVENT, load);
-      document.removeEventListener("visibilitychange", load);
+      window.removeEventListener(RESULTS_UPDATED_EVENT, onResults);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { loadPublicSettings } from "@/lib/publicSettings";
 
 const DISMISS_KEY = "mpl-announcement-dismissed";
 
@@ -18,8 +19,7 @@ export default function AnnouncementBar() {
   useEffect(() => {
     if (isAdminRoute) return undefined;
     let cancelled = false;
-    fetch("/api/settings", { cache: "no-store" })
-      .then((res) => res.json())
+    loadPublicSettings()
       .then((data) => {
         if (cancelled) return;
         const text = String(data.announcementText || "").trim();

@@ -10,6 +10,7 @@ import { readFileAsDataUrl, uploadFileDirect } from "@/lib/files";
 import { safeJsonResponse } from "@/lib/http";
 import { generateRegistrationPdf } from "@/lib/pdf";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { loadPublicSettings } from "@/lib/publicSettings";
 
 export default function RegistrationForm() {
   const [status, setStatus] = useState({ type: "", text: "" });
@@ -22,8 +23,7 @@ export default function RegistrationForm() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/settings", { cache: "no-store" })
-      .then((res) => res.json())
+    loadPublicSettings()
       .then((data) => {
         if (cancelled) return;
         setRegistrationOpen(data.mplRegistrationOpen ?? true);

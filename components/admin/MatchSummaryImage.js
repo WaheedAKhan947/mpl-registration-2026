@@ -375,7 +375,7 @@ export default function MatchSummaryButton({ matchId, matchNumber, className = "
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/matches/${matchId}/scorecard`, { cache: "no-store" });
+      const res = await fetch(`/api/matches/${matchId}/scorecard?t=${Date.now()}`, { cache: "no-store" });
       const card = await res.json();
       if (!res.ok) throw new Error(card.error || "Could not load the scorecard.");
       const summary = summaryFromScorecard(card);

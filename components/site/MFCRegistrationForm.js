@@ -8,6 +8,7 @@ import { getMfcRegistrationFields, MFC_REGISTRATION_FIELDS } from "@/lib/siteDat
 import { readFileAsDataUrl } from "@/lib/files";
 import { generateRegistrationPdf } from "@/lib/pdf";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { loadPublicSettings } from "@/lib/publicSettings";
 
 export default function MFCRegistrationForm() {
   const [status, setStatus] = useState({ type: "", text: "" });
@@ -20,8 +21,7 @@ export default function MFCRegistrationForm() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/settings", { cache: "no-store" })
-      .then((res) => res.json())
+    loadPublicSettings()
       .then((data) => {
         if (!cancelled) setRegistrationOpen(data.mfcRegistrationOpen ?? true);
       })

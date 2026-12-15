@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { loadPublicSettings } from "@/lib/publicSettings";
 
 const SEEN_KEY = "mpl-registration-alert-seen";
 
@@ -19,8 +20,7 @@ export default function RegistrationAlertModal() {
   useEffect(() => {
     if (isAdminRoute) return;
     let cancelled = false;
-    fetch("/api/settings", { cache: "no-store" })
-      .then((res) => res.json())
+    loadPublicSettings()
       .then((data) => {
         if (cancelled) return;
         const mpl = data.mplRegistrationOpen ?? true;

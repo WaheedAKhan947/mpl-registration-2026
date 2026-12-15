@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getYoutubeEmbedUrl } from "@/lib/youtube";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { loadPublicSettings } from "@/lib/publicSettings";
 
 export default function HighlightsSection() {
   const [embedUrl, setEmbedUrl] = useState(null);
@@ -10,8 +11,7 @@ export default function HighlightsSection() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/settings", { cache: "no-store" })
-      .then((res) => res.json())
+    loadPublicSettings()
       .then((data) => {
         if (!cancelled) setEmbedUrl(getYoutubeEmbedUrl(data.highlightVideoUrl));
       })

@@ -7,6 +7,7 @@ import { formatMatchDate, formatScore, shiftIsoDate, teamLogo } from "@/lib/matc
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { situationText } from "@/components/site/match/MatchCentre";
 import { matchNotice } from "@/components/site/matchNotice";
+import useMatchesFeed from "@/components/site/useMatchesFeed";
 
 // Compact match card in the homepage stats bar:
 //   a live match  -> live score, situation, batters and bowler (every 5 s)
@@ -17,8 +18,6 @@ import { matchNotice } from "@/components/site/matchNotice";
 // Renders nothing until there is a match to show.
 
 const LIVE_POLL_MS = 5000;
-const LIST_POLL_LIVE_MS = 30000;
-const LIST_POLL_IDLE_MS = 120000;
 
 async function getJson(url) {
   const res = await fetch(url, { cache: "no-store" });
@@ -118,22 +117,12 @@ function TeamRow({ name, score, overs, strong, hideScore, t }) {
 
 export default function ScoreTile() {
   const { t } = useLanguage();
-  const [data, setData] = useState(null);
+  const data = useMatchesFeed();
   const [live, setLive] = useState(null);
-
-  const loadList = useCallback(async () => {
-    try {
-      setData(await getJson("/api/matches"));
-    } catch {
-      // Keep what is on screen; the next poll tries again.
-    }
-  }, []);
 
   const { main, mode, next } = pickMatches(data);
   const scored = Boolean(main && main.scoringStatus && main.scoringStatus !== "not_started");
   const mainId = main?.id || "";
-
-  usePolling(loadList, mode === "live" ? LIST_POLL_LIVE_MS : LIST_POLL_IDLE_MS);
 
   const loadLive = useCallback(async () => {
     if (!mainId || !scored) return;

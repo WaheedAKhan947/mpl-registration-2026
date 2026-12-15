@@ -140,7 +140,7 @@ export default function PointsTableDownload() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/points-table", { cache: "no-store" });
+      const res = await fetch(`/api/points-table?t=${Date.now()}`, { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not load the points table.");
       const rows = data.rows || [];
