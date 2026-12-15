@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Settings from "@/models/Settings";
+import { publicCache } from "@/lib/cacheHeaders";
 import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,9 @@ async function handleGet() {
       mfcRegistrationOpen: settings?.mfcRegistrationOpen ?? true,
       mplRegistrationFee: settings?.mplRegistrationFee ?? 1000,
     },
-    { headers: { "Cache-Control": "no-store" } }
+    // Short: the registration open/closed switch and the announcement must not
+    // lag by more than about a minute. Submitting always checks the database.
+    { headers: publicCache(30, 30) }
   );
 }
 

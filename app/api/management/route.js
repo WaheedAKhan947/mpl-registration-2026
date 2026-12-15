@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import ManagementMember from "@/models/ManagementMember";
 import { ensureManagementSeeded } from "@/lib/management";
 import { getSignedFileUrl } from "@/lib/r2";
+import { publicCache } from "@/lib/cacheHeaders";
 import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ async function handleGet() {
     }))
   );
 
-  return NextResponse.json({ members: data }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ members: data }, { headers: publicCache(60, 60) });
 }
 
 export const GET = withRouteTiming("GET /api/management", handleGet);

@@ -4,6 +4,7 @@ import Team from "@/models/Team";
 import Registration from "@/models/Registration";
 import { getSignedFileUrl } from "@/lib/r2";
 import { ROSTER_TEAMS } from "@/lib/siteData";
+import { publicCache } from "@/lib/cacheHeaders";
 import { withRouteTiming } from "@/lib/routeTiming";
 
 async function handleGet(request) {
@@ -15,7 +16,10 @@ async function handleGet(request) {
   await connectToDatabase();
   const [team, players] = await Promise.all([
     Team.findOne({ name }).lean(),
-    Registration.find({ allocatedTeam: name }).sort({ playerName: 1 }).lean(),
+    Registration.find({ allocatedTeam: name })
+      .select("playerName playingRole battingStyle bowlingStyle profilePicture")
+      .sort({ playerName: 1 })
+      .lean(),
   ]);
 
   const captainId = team?.captain ? team.captain.toString() : "";
@@ -49,7 +53,7 @@ async function handleGet(request) {
       viceCaptainName: viceCaptain?.playerName || "",
       players: data,
     },
-    { headers: { "Cache-Control": "no-store" } }
+    { headers: publicCache(60, 60) }
   );
 }
 

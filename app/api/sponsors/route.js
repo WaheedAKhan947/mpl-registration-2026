@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import Sponsor from "@/models/Sponsor";
 import { getSignedFileUrl } from "@/lib/r2";
 import { ensureSponsorCategories, sortSponsorsByTier } from "@/lib/sponsors";
+import { publicCache } from "@/lib/cacheHeaders";
 import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ async function handleGet() {
     }))
   );
 
-  return NextResponse.json({ sponsors: data }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ sponsors: data }, { headers: publicCache(60, 60) });
 }
 
 export const GET = withRouteTiming("GET /api/sponsors", handleGet);

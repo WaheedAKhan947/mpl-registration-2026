@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import BrandAmbassador from "@/models/BrandAmbassador";
 import { getSignedFileUrl } from "@/lib/r2";
+import { publicCache } from "@/lib/cacheHeaders";
 import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ async function handleGet() {
     }))
   );
 
-  return NextResponse.json({ ambassadors: data }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ambassadors: data }, { headers: publicCache(60, 60) });
 }
 
 export const GET = withRouteTiming("GET /api/brand-ambassadors", handleGet);

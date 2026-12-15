@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Registration from "@/models/Registration";
+import { publicCache } from "@/lib/cacheHeaders";
 import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,7 @@ async function handleGet() {
   const totalPlayers = await Registration.countDocuments();
   return NextResponse.json(
     { totalPlayers },
-    { headers: { "Cache-Control": "no-store" } }
+    { headers: publicCache(60, 300) }
   );
 }
 

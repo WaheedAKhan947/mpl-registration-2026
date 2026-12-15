@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Match from "@/models/Match";
 import { serializeMatch, todayInLeagueTimeZone } from "@/lib/matches";
+import { publicCache } from "@/lib/cacheHeaders";
 import { withRouteTiming } from "@/lib/routeTiming";
 
 export const dynamic = "force-dynamic";
@@ -31,9 +32,10 @@ async function handleGet() {
     matchesOn(next?.date),
   ]);
 
+  const live = today.matches.some((m) => m.status === "live");
   return NextResponse.json(
     { todayDate, recent, today: today.matches.length ? today : null, upcoming },
-    { headers: { "Cache-Control": "no-store" } }
+    { headers: live ? publicCache(5, 10) : publicCache(15, 30) }
   );
 }
 
